@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to the `digital-product-studio` topology are documented
+All notable changes to the `digital-product-studio` profile package are documented
 here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this topology
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [2.0.1] - 2026-11-25

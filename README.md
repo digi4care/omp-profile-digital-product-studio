@@ -1,6 +1,6 @@
 # digital-product-studio
 
-Six-domain digital product studio topology for OMP (v2.0.1, per `topology.yml`). The main session routes work across six domain leads — product-strategy, engineering, QA, design, content, marketing — each backed by a lazy charter skill, with subagent spawning bounded by `task.maxRecursionDepth: 2`.
+Six-domain digital product studio profile for OMP (v2.0.1, per `profile/config.yml`). The main session routes work across six domain leads — product-strategy, engineering, QA, design, content, marketing — each backed by a lazy charter skill, with subagent spawning bounded by `task.maxRecursionDepth: 2`.
 
 ## When to choose it
 
@@ -18,8 +18,8 @@ The repository root contains this human-facing README and the profile-specific d
 
 | File | Role |
 |------|------|
-| [`profile/topology.yml`](profile/topology.yml) | Topology metadata: name, version, description, install profile |
-| [`profile/CHANGELOG.md`](profile/CHANGELOG.md) | Per-topology version history; one dated entry per `version` bump |
+| [`profile/config.yml`](profile/config.yml) | Profile metadata: name, version, description, install profile |
+| [`profile/CHANGELOG.md`](profile/CHANGELOG.md) | Per-profile version history; one dated entry per `version` bump |
 | [`profile/agent/config.yml`](profile/agent/config.yml) | Agent overlay: eager spawning, auto-parallelism, concurrency cap 4, recursion depth 2, model roles |
 | [`profile/agent/RULES.md`](profile/agent/RULES.md) | Top-level orchestration policy: routing table, brief approval, final review, scope guard, subagent constraints, QA verification rules |
 | [`profile/agent/agents/`](profile/agent/agents/) | Domain-lead agent definitions (one file per domain) |
@@ -40,14 +40,14 @@ installer source root:
 
 ```sh
 # Preview the planned changes first
-omp-profile install -t digital-product-studio \
+omp-profile install --profile digital-product-studio \
   --source ./profile \
-  --profile digital-product-studio --dry-run
+  --target-profile digital-product-studio --dry-run
 
 # Install for real
-omp-profile install -t digital-product-studio \
+omp-profile install --profile digital-product-studio \
   --source ./profile \
-  --profile digital-product-studio
+  --target-profile digital-product-studio
 ```
 
 Only `profile/agent/` is installed. Keep profile-specific design records in
