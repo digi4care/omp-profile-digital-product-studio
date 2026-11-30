@@ -6,6 +6,13 @@ here. The format is based on
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [3.0.2] - 2026-11-30
+
+### Added
+
+- Added a Docs section linking the local authoring references to the canonical
+  installer documentation.
+
 ## [3.0.1] - 2026-11-30
 
 ### Added

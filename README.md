@@ -155,3 +155,12 @@ the exact version an update installs.
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills loaded by the agent definitions |
 | [`docs/PROFILE-PACKAGE-SPEC.md`](docs/PROFILE-PACKAGE-SPEC.md) and [`docs/PROFILE-README-TEMPLATE.md`](docs/PROFILE-README-TEMPLATE.md) | Local copies of the installer contract and README template; the installer repository remains canonical. |
+
+## Docs
+
+`docs/` contains local copies of the [package specification](docs/PROFILE-PACKAGE-SPEC.md)
+and [README template](docs/PROFILE-README-TEMPLATE.md) for maintainers. The
+canonical versions live in the
+[installer repository](https://github.com/digi4care/omp-profile-installer/tree/main/omp-profile-example/docs).
+These files are source-side references; only `agent/` is installed.
+
