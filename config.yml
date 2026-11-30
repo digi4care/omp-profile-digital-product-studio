@@ -1,6 +1,6 @@
-# Topology metadata for the omp-topology installer.
+# Profile metadata for the omp-profile installer.
 name: digital-product-studio
-version: 2.0.1
+version: 3.0.0
 description: >-
   Six-domain digital product studio: the main session routes work across
   product-strategy, engineering, QA, design, content, and marketing domain
