@@ -1,9 +1,9 @@
 # Digital Product Studio Profile
 
-`digital-product-studio` is a six-domain OMP profile for teams coordinating
-product discovery, experience design, implementation, verification, content,
-and marketing. It installs the orchestration rules, agent configuration,
-domain-lead definitions, and charter skills described below.
+`digital-product-studio` is an OMP profile that routes digital-product work
+across six domain leads: Product & Strategy, Engineering, QA, Design, Content,
+and Marketing. Each lead uses a charter skill, and subagent spawning is bounded
+at recursion depth two.
 
 ## Intended use
 
@@ -104,16 +104,20 @@ routes in `agent/config.yml` may need adjustment for the local machine.
 
 ## Updating
 
-After publishing a higher version to the profile's source, check whether
-an update is available and update the existing installation:
+After publishing a higher version to the recorded source, check whether the
+source has changed, then update the existing installation. `status` reports
+source freshness, not whether the package version is higher; verify the
+version declared in the source `config.yml`.
 
 ```sh
 omp-profile status --install-id <install-id>
 omp-profile update --install-id <install-id> --version <new-version>
 ```
 
-The update uses the source recorded for the existing installation by
-default. It refuses older versions and does not create a new installation.
+The update uses the source recorded for the existing installation by default.
+`--version` asserts the exact package version to install. The installer refuses
+older versions and updates the existing installation; it does not create a new
+installation.
 
 ## Versioning
 
