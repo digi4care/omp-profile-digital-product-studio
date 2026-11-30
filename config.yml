@@ -1,6 +1,6 @@
 # Profile metadata for the omp-profile installer.
 name: digital-product-studio
-version: 3.0.0
+version: 3.0.1
 description: >-
   Six-domain digital product studio: the main session routes work across
   product-strategy, engineering, QA, design, content, and marketing domain

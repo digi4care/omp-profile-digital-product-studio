@@ -1,0 +1,111 @@
+# Standalone profile package specification
+
+This document defines the authoring contract for a standalone profile package accepted by `omp-profile`. It is the normative target for new standalone profile repositories. The installer repository, [`omp-profile-installer`](https://github.com/digi4care/omp-profile-installer), bundles no profile catalog; from a checkout, its example package at `omp-profile-example/profile/` is a valid local source. Select a source explicitly when listing or installing.
+
+## Repository layout
+
+A standalone profile repository keeps its package files at the repository
+root — the layout `github:OWNER/REPO` source resolution reads — alongside
+its human-facing documentation:
+
+```text
+<repository-root>/
+├── README.md                 # human-facing profile overview
+├── docs/                     # optional profile-specific design records
+├── config.yml
+├── CHANGELOG.md
+└── agent/
+```
+
+The repository root is both where the profile's README and design records
+live and the installer source root passed to `omp-profile` with `--source`
+(use `.` from the root, or `github:OWNER/REPO`). Only `agent/` is installed.
+
+The authoring kit in the installer repository keeps its demo package under
+`omp-profile-example/profile/` purely as a fixture convenience, so one
+checkout can hold both the kit documentation and a complete example package.
+When creating a standalone repository, copy the *contents* of that
+`profile/` directory to the new repository's root; do not carry the nested
+`profile/` level over.
+
+`config.yml` at the repository root must parse and set `installable: true`
+for the package to be discoverable. It must declare:
+
+- `name`: the lowercase kebab-case package slug used with `--profile`; it is not required to match the repository directory name.
+- `version`: the package's current semantic version.
+- `description`: a concise human-readable package description.
+
+Keep the human-facing README at repository-root `README.md` and optional design records in repository-root `docs/`; neither is part of the installed payload. Keep exactly one `CHANGELOG.md` in the source root beside `config.yml`. The example package source is `omp-profile-example/profile/`, with its sole example manifest at `omp-profile-example/profile/config.yml`.
+
+The repository-root README must explain the profile's purpose, intended users and tasks, installed behavior and additional instructions, prerequisites, limitations, and non-goals. State clearly which files or rules the profile adds and avoid claiming capabilities that are not included in its payload. It must also link to the [`omp-profile-installer`](https://github.com/digi4care/omp-profile-installer) repository so readers can find the `omp-profile` CLI and its installation instructions.
+
+The profile website still needs to be built. Once available, it will use the
+GitHub topic `omp-profile` to discover repositories. Adding this topic is
+optional: a package remains valid without it, but the website will not find
+or list that repository through its topic search. The additional topic
+`omp-profiles` may also be used to aid discovery. These are GitHub repository
+topics, not tags in `config.yml`.
+
+## Installed payload and file handling
+
+The repository-root `agent/` directory is the only package content copied by the installer. Its nested files and directories are copied recursively. Keep the repository-root README and design records outside `agent/`; keep the package's single `CHANGELOG.md` beside `config.yml` at the repository root and outside `agent/`.
+
+The two `config.yml` files in a package are distinct: the repository-root `config.yml` is the package manifest (`name`, `version`, `description`, `installable`) read by the installer and never installed, while `agent/config.yml` is an OMP configuration overlay that is installed into the target profile.
+
+`agent/config.yml` is not copied verbatim. The installer handles it according to the selected config mode. In default candidate mode, the behavior depends on whether the command is an initial install or an update, and on the state of the active config:
+
+- **Initial install (no active config):** the package config becomes the active `config.yml`.
+- **Update, installer-created and unedited config:** the active config is refreshed in place from the new package config.
+- **Update, pre-existing or user-edited config:** the active config is preserved byte-for-byte and the package config is published as `config.yml.new` for manual reconciliation.
+- **Update, config deleted by the user:** the config stays absent; the installer does not recreate it.
+
+The explicit modes override this:
+- `--config-merge` requests a structural merge into the profile config.
+- `--config-replace` requests full replacement and can overwrite unrelated profile settings; the installer backs up the existing config first.
+
+The installer rejects symlinks and unsafe relative paths anywhere under `agent/`. Use ordinary files and directories with safe relative paths in the payload.
+
+Profile-specific design and decision documents belong in the profile repository's root `docs/`. They are tracked source documentation, not installer payload: only `agent/` is installed. Do not treat local-only archives as the profile documentation source.
+
+## Versioning
+
+Each package is independently versioned with SemVer in the repository-root `config.yml`. Bump the package version for every change to its payload or metadata, including shipped documentation. Keep exactly one `CHANGELOG.md` beside `config.yml`, with a dated entry for each version describing the actual changes. Versions are independent of `omp-profile` CLI releases.
+
+Use major for breaking changes to the package's user-facing contract, minor for additive backward-compatible behavior, and patch for fixes or clarifications that leave that contract intact. The CLI's `--version` option is an exact assertion against the selected source manifest; it does not resolve tags. The CLI refuses updates to an older package version.
+
+After publishing a higher package version to the recorded source, `status --install-id <id>` reports that the source has moved on. `update --install-id <id>` reapplies an existing install from its recorded source pin and is a no-op when already current; it never creates a new install. See the installer's [update guide](https://github.com/digi4care/omp-profile-installer/blob/main/docs/installer-guide.md) for the full lifecycle.
+
+## Validation and source selection
+
+Always select the standalone package source explicitly when listing or previewing installation. Run these commands from the profile repository root, whose root is the installer source root:
+
+```sh
+PROFILE_SLUG=your-profile-slug
+PROFILE_TMP=$(mktemp -d)
+trap 'rm -rf "$PROFILE_TMP"' EXIT
+omp-profile list --source .
+omp-profile install --profile "$PROFILE_SLUG" --source . \
+  --dry-run --agent-dir "$PROFILE_TMP/agent"
+```
+
+The install command above is a validation preview only: `--dry-run` changes
+no profile state. It does create a temporary target directory, which the
+`trap` above removes when the shell exits — the directory is not discarded
+automatically without that cleanup. It is not an installation command; do not
+turn it into one by removing `--dry-run`, since a real install must target a
+persistent profile rather than a temporary directory. Confirm that `list`
+shows the expected name, version, and description, and inspect the dry-run
+plan and its file set before installing. The `/agent` basename in the example
+ensures the default install ID derived from the agent directory meets the
+installer's lowercase identifier rules. Use the repository's documented validation workflow for any additional package checks.
+Profile repositories are not Rust crates. Their push validation should check the package contract with the installer CLI; Rust tests, Clippy, and formatting gates apply to changes in the installer repository, not profile payloads.
+
+The v0.4.0 CLI rejects the old `topology.yml` manifest name and
+`topologies/<directory>/` catalog layout, with migration guidance rather than
+silently misreading either layout. Catalog maintainers must rename each
+package manifest from `topology.yml` to `config.yml` — every
+`topologies/<name>/topology.yml` becomes `profiles/<name>/config.yml` — and
+rename the catalog directory from `topologies/` to `profiles/`. Standalone
+packages must rename their repository-root `topology.yml` to `config.yml`.
+New and maintained standalone profiles should use the source-root layout
+specified here.

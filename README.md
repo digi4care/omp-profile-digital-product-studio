@@ -98,8 +98,8 @@ omp-profile install --profile "$PROFILE_SLUG" \
 ```
 
 Only `agent/` is installed; the repository-root `README.md`, `config.yml`,
-and `CHANGELOG.md` stay source-side. Model routes in `agent/config.yml` may
-need adjustment for the local machine.
+`CHANGELOG.md`, and `docs/` stay source-side. Model routes in `agent/config.yml`
+may need adjustment for the local machine.
 
 ## Updating
 
@@ -154,4 +154,4 @@ the exact version an update installs.
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings and model roles |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills loaded by the agent definitions |
-
+| [`docs/PROFILE-PACKAGE-SPEC.md`](docs/PROFILE-PACKAGE-SPEC.md) and [`docs/PROFILE-README-TEMPLATE.md`](docs/PROFILE-README-TEMPLATE.md) | Local copies of the installer contract and README template; the installer repository remains canonical. |
