@@ -47,6 +47,11 @@ their agent definition permits it. Workers are leaves; the main session
 integrates cross-domain results and performs the final review
 (`agent/RULES.md`, `agent/agents/`).
 
+Delegated briefs restate the requested outcome and non-goals and reference the
+applicable acceptance criteria. The approved briefing is the authoritative
+criterion inventory; QA reports every criterion, and the main session
+reconciles the evidence and checks for unapproved scope (`agent/RULES.md`).
+
 ## Approval boundaries
 
 - Discovery and research for new or ambiguous product work may proceed without
