@@ -5,6 +5,18 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-11-30
+
+### Changed
+
+- **Breaking:** migrated the package to the v0.4 standalone source contract.
+  The installer source root is now the repository root, with the manifest at
+  `config.yml`, the changelog at `CHANGELOG.md`, and the agent payload in
+  `agent/`; the previous `profile/` source directory is removed. The package
+  overlay payload contents are unchanged.
+- Installation from a local checkout now uses `--source .`; GitHub remote
+  installs use the source `github:digi4care/omp-profile-digital-product-studio`.
+
 ## [2.0.1] - 2026-11-25
 
 ### Fixed
