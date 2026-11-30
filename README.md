@@ -98,9 +98,8 @@ omp-profile install --profile "$PROFILE_SLUG" \
 ```
 
 Only `agent/` is installed; the repository-root `README.md`, `config.yml`,
-`CHANGELOG.md`, and `docs/` stay source-side. Keep profile-specific design
-records in the repository-root `docs/`, outside the source payload. Model
-routes in `agent/config.yml` may need adjustment for the local machine.
+and `CHANGELOG.md` stay source-side. Model routes in `agent/config.yml` may
+need adjustment for the local machine.
 
 ## Updating
 
@@ -155,9 +154,4 @@ the exact version an update installs.
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings and model roles |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills loaded by the agent definitions |
-| [`docs/`](docs/README.md) | Profile-specific design records; not part of the installed payload |
 
-## Docs
-
-Profile-specific design records belong in the repository-root [`docs/`](docs/README.md)
-directory. They are tracked source documentation and are not installed.
