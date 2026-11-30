@@ -5,15 +5,19 @@ product discovery, experience design, implementation, verification, content,
 and marketing. It installs the orchestration rules, agent configuration,
 domain-lead definitions, and charter skills described below.
 
-## When to choose it
+## Intended use
 
-Choose `digital-product-studio` as the baseline six-domain studio: domain
-routing with a scope guard and QA verification rules, without extra planning
-gates. Choose `teddy` when you want premise challenge and conditional
-architecture planning added, or `digital-product-studio-plus` for traceable
-requirements-to-delivery planning with a read-only acceptance-scope advisor.
-These are separate profile repositories; the sibling names are `teddy` and
-`digital-product-studio-plus`.
+This profile is for OMP users who need a single session to coordinate product
+work across six domains — product strategy, engineering, QA, design, content,
+and marketing. Use it to route tasks such as exploring a product idea,
+implementing an approved brief, verifying acceptance criteria, writing
+documentation or product copy, or conducting market research.
+
+Installing it adds a top-level routing policy with a scope guard and QA
+verification rules (`agent/RULES.md`), six domain-lead agent definitions
+backed by charter skills (`agent/agents/`, `agent/skills/`), and an OMP
+configuration overlay for eager, automatic parallel task spawning bounded at
+recursion depth two (`agent/config.yml`).
 
 ## Roles
 
@@ -71,45 +75,59 @@ definitions in `agent/agents/`.
 
 Requires the [`omp-profile` CLI](https://github.com/digi4care/omp-profile-installer);
 see the [installer repository](https://github.com/digi4care/omp-profile-installer)
-for installation instructions. The repository root is the installer source root. Run these
-commands from the repository root, passing `--source .` for a local checkout:
+README for installation instructions. Set `PROFILE_SLUG` to the name in
+`config.yml`, `PROFILE_SOURCE` to the package source (`.` from this
+repository root, or
+`github:digi4care/omp-profile-digital-product-studio`), and `OMP_PROFILE`
+to the target OMP profile.
 
 ```sh
+PROFILE_SLUG=digital-product-studio
+PROFILE_SOURCE=.
+OMP_PROFILE=digital-product-studio
+
 # Preview the planned changes first
-omp-profile install --profile digital-product-studio \
-  --source . \
-  --target-profile digital-product-studio --dry-run
+omp-profile install --profile "$PROFILE_SLUG" \
+  --source "$PROFILE_SOURCE" \
+  --target-profile "$OMP_PROFILE" --dry-run
 
 # Install for real
-omp-profile install --profile digital-product-studio \
-  --source . \
-  --target-profile digital-product-studio
+omp-profile install --profile "$PROFILE_SLUG" \
+  --source "$PROFILE_SOURCE" \
+  --target-profile "$OMP_PROFILE"
 ```
 
-To install directly from the GitHub remote, pass
-`github:digi4care/omp-profile-digital-product-studio` as the source:
+Only `agent/` is installed; the repository-root `README.md`, `config.yml`,
+`CHANGELOG.md`, and `docs/` stay source-side. Keep profile-specific design
+records in the repository-root `docs/`, outside the source payload. Model
+routes in `agent/config.yml` may need adjustment for the local machine.
+
+## Updating
+
+After publishing a higher version to the profile's source, check whether
+an update is available and update the existing installation:
 
 ```sh
-omp-profile install --profile digital-product-studio \
-  --source github:digi4care/omp-profile-digital-product-studio \
-  --target-profile digital-product-studio
+omp-profile status --install-id <install-id>
+omp-profile update --install-id <install-id> --version <new-version>
 ```
 
-Only `agent/` is installed. Keep profile-specific design records in
-the repository-root `docs/`, outside the source payload. Model routes in
-`agent/config.yml` may need adjustment for the local machine.
+The update uses the source recorded for the existing installation by
+default. It refuses older versions and does not create a new installation.
 
 ## Versioning
 
 This package follows [Semantic Versioning](https://semver.org). Every change
 to its payload or metadata bumps `version` in [`config.yml`](config.yml) and
 is recorded in the single [`CHANGELOG.md`](CHANGELOG.md) beside the manifest.
-Package versions are independent of `omp-profile` CLI releases.
+Package versions are independent of `omp-profile` CLI releases. Use
+`omp-profile update --install-id <install-id> --version X.Y.Z` to assert
+the exact version an update installs.
 
 ## Limits
 
-- This is the baseline six-domain profile; it does not include the additional
-  planning gates or acceptance-scope advisor offered by the sibling profiles.
+- The profile leaves product direction and scope decisions to the user; agents
+  do not approve those decisions on the user's behalf (`agent/RULES.md`).
 - Subagent spawning is bounded to main → domain lead → leaf worker
   (`task.maxRecursionDepth: 2` in `agent/config.yml`).
 - Model routes in `agent/config.yml` are machine-specific; adjust them when
@@ -123,7 +141,7 @@ Package versions are independent of `omp-profile` CLI releases.
 
 | File | Contents |
 |---|---|
-| [`config.yml`](config.yml) | Package manifest: name, version, description, and installability |
+| [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/RULES.md`](agent/RULES.md) | Routing, scope, approval, delegation, and QA verification rules |
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings and model roles |
