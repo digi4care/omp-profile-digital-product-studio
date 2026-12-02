@@ -6,6 +6,48 @@ here. The format is based on
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [3.1.2] - 2026-12-02
+
+### Added
+
+- Added `docs/domain-lead-orchestration-verification-results.md`, a standalone
+  evidence record for the routing probes, advisor checks, three-path pilot,
+  limitations, and final package validation, linked from the README.
+
+## [3.1.1] - 2026-12-02
+
+### Changed
+
+- Corrected the README's sampled routing and pilot evidence, documented the
+  unresolved ambiguity and lead-invocation gaps, and stated OMP 19.4.1 as the
+  minimum tested runtime with maintenance rerun triggers.
+
+## [3.1.0] - 2026-12-02
+
+### Added
+
+- Added `agent/AGENTS.md` as the top-level main-session context: intent
+  preservation, routing of every domain request through a domain lead,
+  cross-domain coordination, honest routing reports, and advisory-only
+  advisors.
+- Added the shared `domain-lead-delegation` skill: one delegation protocol
+  autoloaded by all six leads covering direct/scout/task triage,
+  self-contained worker briefs, lead review, and the report-back contract.
+
+### Changed
+
+- Refactored `agent/RULES.md` to shared cross-agent constraints only;
+  top-level orchestration procedures moved to `agent/AGENTS.md`.
+- Each domain lead now autoloads its own charter plus the shared delegation
+  skill and may spawn `task` and `scout` workers; leads remain domain-local.
+  Task workers are instructed to be leaves within the intended depth-bounded
+  chain; routing remains best effort.
+- Documented that semantic routing is prompt-driven best effort, including
+  the accepted bypass patterns observed on the target OMP release, and that
+  advisors default off, are session-toggleable, and are advisory-only.
+- Removed the numeric recursion-depth value from documentation and the
+  manifest description; the value lives only in `agent/config.yml`.
+
 ## [3.0.2] - 2026-11-30
 
 ### Added

@@ -3,15 +3,20 @@
 # and everything else.
 
 task:
-  eager: always        # spawn subagents immediately when slices are ready
-  autoParallel: on     # parallelize independent slices automatically
+  eager: always        # prompt guidance for eager dispatch of ready subtasks
+  autoParallel: on     # encourage parallel delegation of independent slices
   maxConcurrency: 4    # cap on concurrent subagents
-  maxRecursionDepth: 2 # bound main orchestrator -> domain lead -> leaf worker
+  maxRecursionDepth: 2 # permits the intended main -> lead -> leaf-worker chain
   isolation:
     # Isolation only applies to Git worktrees, and only when an assignment
     # explicitly requests isolated work — not a default for every task.
     enabled: true
     merge: patch       # integrate isolated work as a patch, not a branch merge
+
+# Advisors stay off by default; they can be toggled per session. They are
+# advisory-only and never change the profile's persisted settings.
+advisor:
+  enabled: false
 
 # NOTE: model route availability differs per provider/machine; adjust the
 # routes below when applying this overlay on another machine.

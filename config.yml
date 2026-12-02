@@ -1,10 +1,9 @@
 # Profile metadata for the omp-profile installer.
 name: digital-product-studio
-version: 3.0.2
+version: 3.1.2
 description: >-
-  Six-domain digital product studio: the main session routes work across
-  product-strategy, engineering, QA, design, content, and marketing domain
-  leads, each backed by a lazy charter skill, with subagent spawning bounded
-  by task.maxRecursionDepth 2.
+  Six-domain digital product studio with prompt-driven routing through six
+  domain leads, one shared delegation protocol, scout/task workers, and bounded
+  nesting. Routing is best effort, not runtime-enforced.
 installable: true
 profile: digital-product-studio
