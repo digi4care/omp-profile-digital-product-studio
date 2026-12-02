@@ -16,6 +16,13 @@ task:
 # NOTE: model route availability differs per provider/machine; adjust the
 # routes below when applying this overlay on another machine.
 
+# Work-mode gate: opt-in per-turn write authorization via the /work command
+# (see RULES.md "Work mode"). Prompts without /work keep normal OMP
+# permissions. Package-relative; the installer resolves it to the installed
+# profile path and registers it.
+extensions:
+  - ./extensions/work-mode-guard.ts
+
 modelRoles:
   task: openai-codex/gpt-6-luna:high
   engineering-model: kimi-code/kimi-for-coding:high

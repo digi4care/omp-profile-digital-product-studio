@@ -15,7 +15,8 @@ documentation or product copy, or conducting market research.
 
 Installing it adds a top-level routing policy with a scope guard and QA
 verification rules (`agent/RULES.md`), six domain-lead agent definitions
-backed by charter skills (`agent/agents/`, `agent/skills/`), and an OMP
+backed by charter skills (`agent/agents/`, `agent/skills/`), a profile-local
+opt-in `/work` write-scope hook registered by the overlay, and an OMP
 configuration overlay for eager, automatic parallel task spawning bounded at
 recursion depth two (`agent/config.yml`).
 
@@ -71,6 +72,65 @@ reconciles the evidence and checks for unapproved scope (`agent/RULES.md`).
 These boundaries are defined in `agent/RULES.md` and the domain agent
 definitions in `agent/agents/`.
 
+## Scoped work mode (`/work`)
+
+The profile ships a work-mode hook (`agent/extensions/work-mode-guard.ts`)
+that can constrain a single turn to an explicit set of files. It is activated
+by a package-relative entry in the overlay's top-level `extensions:` list
+(`agent/config.yml`: `- ./extensions/work-mode-guard.ts`); the installer
+resolves that entry to the installed location for the selected named profile
+during installation, so no setup beyond the normal install or update is
+needed.
+
+Work mode is opt-in. A prompt without `/work` is not blocked by the hook:
+its `edit`/`write`/`bash` calls follow the normal OMP permission and
+approval flow. The hook only adds restrictions when a scope is explicitly
+declared.
+
+Invoke it at the start of a turn:
+
+```
+/work paths=<comma-separated cwd-relative exact file paths> <task>
+```
+
+or, without a `paths=` list:
+
+```
+/work <task>
+```
+
+- With `paths=`, the listed paths are the exact-file write scope for that
+  one turn: local `edit`/`write` calls to any other file are blocked for
+  the turn.
+- A bare `/work <task>` is also valid: it enables work mode without any
+  file-write scope, so the turn makes no file writes, while `bash` calls
+  remain available under the normal OMP approvals.
+- Malformed `/work` invocations — an empty or malformed `paths=` list, or
+  a missing task — are rejected; they never silently run as an unscoped
+  prompt.
+- Write targets are validated by canonical path, including final and parent
+  symlinks. A target that resolves outside the workspace or the declared
+  scope, or that cannot be resolved, is blocked; an accepted write lands at
+  the same canonical path that passed the check.
+- Workers spawned for the task inherit the same scope from the authorized
+  parent turn, so delegation does not widen it; a scope marker typed into
+  ordinary prompt text grants nothing — only a nonce the hook itself issued
+  binds a scope, and unknown, forged, or already-spent nonces grant nothing.
+- A grant nonce is one-use: it binds only the admitted prompt it was issued
+  for. Admission retries of that same prompt before its first turn starts
+  re-bind the same scope idempotently; once the turn has started, replaying
+  the nonce in any later prompt cannot re-authorize the old scope, and an
+  unknown or expired nonce fails closed (the turn runs without work scope).
+- A turn's scope is bound when its prompt starts running. A prompt queued
+  behind a running turn cannot replace or revoke that turn's scope; when the
+  queued prompt begins, it receives its own policy — scoped if it declares
+  `/work`, unscoped otherwise. The scope does not persist beyond its turn.
+
+The hook confines local file writes only. Bash commands and GitHub/MCP
+actions are not path-confined by it; they remain governed by OMP approvals
+and the profile's existing external-action rules. Work mode is an opt-in
+write-scope guard for file edits, not a sandbox.
+
 ## Installation
 
 Requires the [`omp-profile` CLI](https://github.com/digi4care/omp-profile-installer);
@@ -118,6 +178,25 @@ The update uses the source recorded for the existing installation by default.
 older versions and updates the existing installation; it does not create a new
 installation.
 
+### Config reconciliation after updates
+
+Updates never silently overwrite your active profile `config.yml`. When the
+active config predates the installation or carries your own edits, the
+installer preserves it byte-for-byte and publishes the new package config as
+`config.yml.new` beside it. This keeps your settings intact while making the
+package's updated defaults available for manual reconciliation: compare
+`config.yml.new` against your active `config.yml`, merge any changes you
+want, then remove `config.yml.new`. If the active config was created by the
+installer and never edited, it is refreshed in place instead; a config you
+deleted stays absent.
+
+Two explicit modes override this behavior: `--config-merge` requests a
+structural merge of the package config into your profile config, while
+`--config-replace` fully replaces the config and can overwrite unrelated
+profile settings, so the installer backs up the existing config first. See
+the installer's [update guide](https://github.com/digi4care/omp-profile-installer/blob/main/docs/installer-guide.md)
+for the full config-handling lifecycle.
+
 ## For AI agents
 
 Install the `omp-profile` CLI using the [installer instructions](https://github.com/digi4care/omp-profile-installer), then follow the Installation and Updating sections above. Use the source and target profile specified by the user. For updates, identify the correct existing install ID with `omp-profile profiles list`; ask the user if it’s unclear. Preview installs with `--dry-run`, and install or update only when requested.
@@ -143,6 +222,11 @@ the exact version an update installs.
   (`agent/config.yml`).
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.
+- The `/work` hook is an opt-in guard for local file writes only; prompts
+  without `/work` are not blocked. Bash commands and GitHub/MCP actions are
+  not path-confined by it and remain governed by OMP approvals and the
+  external-action rules — it is not a sandbox
+  (`agent/extensions/work-mode-guard.ts`).
 
 ## Source of truth
 
@@ -151,7 +235,8 @@ the exact version an update installs.
 | [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/RULES.md`](agent/RULES.md) | Routing, scope, approval, delegation, and QA verification rules |
-| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings and model roles |
+| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings, model roles, and the `/work` hook registration |
+| [`agent/extensions/work-mode-guard.ts`](agent/extensions/work-mode-guard.ts) | `/work` hook: one-turn write-scope guard, installed as an extension |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills loaded by the agent definitions |
 | [`docs/PROFILE-PACKAGE-SPEC.md`](docs/PROFILE-PACKAGE-SPEC.md) and [`docs/PROFILE-README-TEMPLATE.md`](docs/PROFILE-README-TEMPLATE.md) | Local copies of the installer contract and README template; the installer repository remains canonical. |
@@ -159,7 +244,9 @@ the exact version an update installs.
 ## Docs
 
 `docs/` contains local copies of the [package specification](docs/PROFILE-PACKAGE-SPEC.md)
-and [README template](docs/PROFILE-README-TEMPLATE.md) for maintainers. The
+and [README template](docs/PROFILE-README-TEMPLATE.md) for maintainers, plus the
+[release checklist](docs/RELEASE-CHECKLIST.md) for publishing a new package
+version. The
 canonical versions live in the
 [installer repository](https://github.com/digi4care/omp-profile-installer/tree/main/omp-profile-example/docs).
 These files are source-side references; only `agent/` is installed.
