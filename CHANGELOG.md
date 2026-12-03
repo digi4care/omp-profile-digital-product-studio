@@ -5,6 +5,22 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.3] - 2026-12-03
+
+### Added
+
+- Added `agent/profile-config.schema.json` and wired `agent/config.yml` with
+  the `yaml-language-server` schema modeline and an explicit `extensions: []`
+  declaration per the package convention.
+
+### Changed
+
+- Corrected README claims to match the installed payload: removed the
+  unsupported judge-assisted parallelization statement, recast empirical
+  route-probe outcomes as the instruction-based accepted deviations disclosed
+  in `agent/AGENTS.md`, and recast advisor claims to what `agent/AGENTS.md`
+  and `agent/config.yml` support (advisory-only, off by default, toggleable
+  per session), dropping unverifiable runtime command claims.
 
 ## [3.1.2] - 2026-12-02
 

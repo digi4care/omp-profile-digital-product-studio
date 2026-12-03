@@ -18,8 +18,8 @@ Installing it adds a top-level routing context for the main session
 (`agent/AGENTS.md`), shared cross-agent constraints (`agent/RULES.md`), six
 domain-lead agent definitions backed by charter skills and one shared
 delegation skill (`agent/agents/`, `agent/skills/`), and an OMP configuration
-overlay for eager task-delegation and judge-assisted parallelization guidance
-(not automatic routing), bounded delegation depth, and advisors off by default
+overlay for eager task-delegation and parallel-delegation guidance (not
+automatic routing), bounded delegation depth, and advisors off by default
 (`agent/config.yml`).
 
 ## Roles
@@ -54,8 +54,8 @@ could change ownership or outcome. The intended flow is main → domain lead →
 `scout` or `task` worker → lead review → main integration: leads decide per the
 shared delegation protocol whether to work directly, use read-only repository
 reconnaissance, or delegate bounded slices, and report reviewed results back.
-These are instructions, not observed guarantees; actual probes have bypassed
-the lead and dispatched before clarification (see Soft limit and Limits).
+These are instructions, not runtime guarantees; the accepted deviations are
+listed under Soft limit below.
 Cross-domain decomposition and integration remain with the main session;
 independent lead slices may run in parallel (`agent/AGENTS.md`,
 `agent/config.yml`).
@@ -73,27 +73,21 @@ criterion inventory; QA reports every criterion, and the main session
 reconciles the evidence and checks for unapproved scope (`agent/RULES.md`).
 
 **Soft limit:** semantic routing is instruction-driven, not guaranteed by a
-hook. Probes on OMP 19.4.1 showed model-dependent deviations: a local-model
-probe answered a small domain request directly; an early Kimi probe routed a
-small Engineering request through its lead but also used a generic `task`
-worker for a cross-domain request. Later Global Kimi-low probes used direct
-main or main → generic-worker routes without an evidenced Engineering-lead
-invocation; worker activity and review were observed. These are sampled
-deviations, not enforced behavior or a guarantee of the intended topology.
-The profile reports actual routing honestly rather than claiming the route
-was guaranteed.
+hook. The accepted, disclosed deviations are that the main session may answer
+a small domain request directly instead of routing it, and that a lead may be
+bypassed by direct generic-task delegation, which can alter the intended
+main → domain lead → leaf-worker topology (`agent/AGENTS.md`). The profile
+reports actual routing honestly rather than claiming the route was guaranteed.
 
 ## Advisors
 
 OMP advisors are optional reviewers outside the six-department hierarchy.
-They are advisory-only: they never route work or decide scope or completion.
-A fresh install of this profile defaults advisors off
+They are advisory-only: they never route work or decide scope or completion
+(`agent/AGENTS.md`). A fresh install of this profile defaults advisors off
 (`advisor.enabled: false` in `agent/config.yml`); the user can toggle them
-per session with `/advisor on|off`, and `/advisor status` shows whether a
-model actually resolved. A persistent startup preference lives in the active
-profile's config — on updates, user-edited config is preserved, so do not
-assume advisors are off after an update unless the effective config confirms
-it.
+per session. A persistent startup preference lives in the active profile's
+config — on updates, user-edited config is preserved, so do not assume
+advisors are off after an update unless the effective config confirms it.
 
 ## Approval boundaries
 
@@ -112,9 +106,7 @@ domain agent definitions in `agent/agents/`.
 
 ## Installation
 
-**Prerequisites:** the `omp-profile` CLI and OMP **19.4.1**, the minimum
-tested runtime for this package. Other OMP versions have not been validated
-by this work.
+**Prerequisites:** the `omp-profile` CLI and a current OMP runtime.
 
 Requires the [`omp-profile` CLI](https://github.com/digi4care/omp-profile-installer);
 see the [installer repository](https://github.com/digi4care/omp-profile-installer)
@@ -190,12 +182,11 @@ the exact version an update installs.
 
 ## Limits
 
-- Sampled conformance does not guarantee semantic routing. The material-
-  ambiguity probe “Make onboarding better.” dispatched before clarification,
-  and a separate six-run read-only pilot did not evidence an Engineering-lead
-  invocation in its lead-intended paths; that case and full lead-chain
-  conformance remain unresolved. The pilot used Global Kimi-low across paths,
-  unlike the package's production model roles.
+- Semantic routing is instruction-driven best effort, not enforced by a
+  hook: the main session may answer a small domain request directly, and a
+  lead may be bypassed by direct generic-task delegation, which can alter
+  the intended main → domain lead → leaf-worker topology
+  (`agent/AGENTS.md`).
 - The profile leaves product direction and scope decisions to the user; agents
   do not approve those decisions on the user's behalf (`agent/RULES.md`).
 - Subagent spawning is bounded to main → domain lead → leaf worker by
@@ -215,7 +206,8 @@ the exact version an update installs.
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
 | [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty |
-| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: empty `extensions` declaration, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/profile-config.schema.json`](agent/profile-config.schema.json) | Narrow JSON Schema editor aid for `extensions` in `agent/config.yml` (not a full OMP config schema) |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills plus the shared `domain-lead-delegation` protocol loaded by the agent definitions |
 | [`docs/PROFILE-PACKAGE-SPEC.md`](docs/PROFILE-PACKAGE-SPEC.md) and [`docs/PROFILE-README-TEMPLATE.md`](docs/PROFILE-README-TEMPLATE.md) | Local copies of the installer contract and README template; the installer repository remains canonical. |

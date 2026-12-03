@@ -1,6 +1,11 @@
+# yaml-language-server: $schema=./profile-config.schema.json
 # Portable OMP agent overlay — NOT a replacement for the user's full config.
 # Only overrides are listed here. See ~/.omp config for providers, secrets,
 # and everything else.
+
+# Extension entrypoints shipped by this profile. None are shipped, so this
+# stays empty per the package convention (see profile-config.schema.json).
+extensions: []
 
 task:
   eager: always        # prompt guidance for eager dispatch of ready subtasks

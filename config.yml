@@ -1,6 +1,6 @@
 # Profile metadata for the omp-profile installer.
 name: digital-product-studio
-version: 3.1.2
+version: 3.1.3
 description: >-
   Six-domain digital product studio with prompt-driven routing through six
   domain leads, one shared delegation protocol, scout/task workers, and bounded
