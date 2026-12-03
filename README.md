@@ -206,7 +206,8 @@ the exact version an update installs.
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
 | [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty |
-| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: empty `extensions` declaration, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/profile-config.schema.json`](agent/profile-config.schema.json) | Narrow JSON Schema editor aid for `extensions` in `agent/config.yml` (not a full OMP config schema) |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills plus the shared `domain-lead-delegation` protocol loaded by the agent definitions |
 | [`docs/PROFILE-PACKAGE-SPEC.md`](docs/PROFILE-PACKAGE-SPEC.md) and [`docs/PROFILE-README-TEMPLATE.md`](docs/PROFILE-README-TEMPLATE.md) | Local copies of the installer contract and README template; the installer repository remains canonical. |

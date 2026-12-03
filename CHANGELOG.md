@@ -5,8 +5,13 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-
 ## [3.1.3] - 2026-12-03
+
+### Added
+
+- Added `agent/profile-config.schema.json` and wired `agent/config.yml` with
+  the `yaml-language-server` schema modeline and an explicit `extensions: []`
+  declaration per the package convention.
 
 ### Changed
 
