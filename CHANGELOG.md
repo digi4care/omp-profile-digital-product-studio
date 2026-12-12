@@ -5,6 +5,99 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.2] - 2026-12-10
+
+### Changed
+
+- Engineering now hands every implementation to QA for independent review
+  before Main integration and final approval.
+- QA role guidance now emphasizes contract-derived test oracles, challenging
+  assertions against plausible faults, faithful test doubles, test layers fit
+  for each claim, concise findings, and one bounded review/correction cycle.
+
+These are prompt-level instructions; prompts do not enforce routing, and no
+runtime guarantee is claimed.
+
+## [3.3.1] - 2026-12-09
+
+### Changed
+
+- `agent/agents/engineering.md` now requires assembling the complete source
+  before replacing an existing file, prohibits empty or partial replacements,
+  and requires stopping to ask Main when a complete replacement cannot be
+  assembled confidently.
+
+This is a prompt-level instruction change; no runtime behavior guarantee is
+claimed.
+
+## [3.3.0] - 2026-12-08
+
+### Changed
+
+- `agent/RULES.md` now asks agents to adapt their approach to the context at
+  hand and avoid fixed paths or hardcoded procedures where the context differs.
+- `agent/RULES.md` now limits its tooling restriction to Docker/Testcontainers:
+  use them only if already present and working on the current OS, and never
+  install or configure them for a task. Missing required tooling means blocked
+  — NOT DONE.
+- `agent/RULES.md` now states explicitly that its rules are intended to be
+  shared across agents but their actual propagation into task-subagent prompts
+  remains runtime-unverified.
+- `agent/AGENTS.md` adds main-session gates to clarify material ambiguity before
+  delegation, keep production-code edits with Engineering, require task-scoped
+  authorization for remote-visible VCS/issue writes, and obtain separate
+  explicit approval for consequential state changes after review.
+- `agent/AGENTS.md` now requires clarification before any tool use or dispatch
+  for materially ambiguous goals without success criteria; clear, bounded
+  requests still proceed without extra confirmation.
+
+All changes are prompt-level instructions; no hook, runtime config, schema, or
+agent definition changed, so routing remains best effort as before.
+
+## [3.2.0] - 2026-12-07
+
+### Added
+
+- Added `agent/PERSONALITY.md`, a main-session communication style: concise,
+  respectful, accessible voice with practical explanations and calibrated
+  two-way understanding checks. It is style only; binding norms stay in
+  `agent/RULES.md` and the charters, and task subagents do not receive it.
+
+### Changed
+
+- `agent/RULES.md` now defines approval tiers: exactly named low-risk actions
+  may be preauthorized with scope exactly named; high-stakes, hard-to-reverse,
+  or externally affecting work is approved by the user beforehand; uncertainty
+  pauses the work. Remote-visible VCS/issue actions require task-scoped
+  explicit preauthorization naming each action ("normal VCS flow" is not
+  preauthorization), and merging, closing, releasing, deploying, and messaging
+  real users always need separate approval. Added the done-means-evidenced
+  rule: blocked, unrun, failed, flaky, or partial evidence is not a pass and
+  no agent may waive QA's gate.
+- `agent/AGENTS.md` now holds the main session's calibrated understanding
+  checks with the user and states that main never approves consequential state
+  on the user's behalf.
+- The shared `domain-lead-delegation` skill now requires each worker brief to
+  declare whether direct user contact is in scope; workers mirror the brief
+  back to their lead and escalate ambiguity, and the lead checks the mirror
+  against the brief.
+- The Engineering charter now requires inspecting architecture, conventions,
+  and test paradigms before coding and proposing an impact map with reasoned
+  exclusions for QA to confirm, and assigns Engineering the mechanics (not the
+  consequential state) of VCS and issue-tracker hygiene.
+- The QA charter now defines the hard full end-to-end gate — executed across
+  every impacted surface and layer, including lifecycle, error, and regression
+  paths — with recorded revision, environment, flows, and results; missing,
+  incomplete, failed, blocked, or flaky evidence means NOT DONE, and docs/config
+  applicability requires an Engineering proposal and QA confirmation rather
+  than a silent "N/A".
+- README: documented the new approval boundaries, Engineering's ownership of
+  VCS/issue mechanics, QA's hard end-to-end gate, worker mirroring and
+  escalation, and the new `agent/PERSONALITY.md`.
+
+All changes are prompt-level instructions; no hook, runtime config, schema, or
+agent definition changed, so routing remains best effort as before.
+
 ## [3.1.3] - 2026-12-03
 
 ### Added

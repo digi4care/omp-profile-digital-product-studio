@@ -15,8 +15,9 @@ implementing an approved brief, verifying acceptance criteria, writing
 documentation or product copy, or conducting market research.
 
 Installing it adds a top-level routing context for the main session
-(`agent/AGENTS.md`), shared cross-agent constraints (`agent/RULES.md`), six
-domain-lead agent definitions backed by charter skills and one shared
+(`agent/AGENTS.md`), shared cross-agent constraints (`agent/RULES.md`), a
+main-session communication style (`agent/PERSONALITY.md`), six domain-lead
+agent definitions backed by charter skills and one shared
 delegation skill (`agent/agents/`, `agent/skills/`), and an OMP configuration
 overlay for eager task-delegation and parallel-delegation guidance (not
 automatic routing), bounded delegation depth, and advisors off by default
@@ -26,15 +27,27 @@ automatic routing), bounded delegation depth, and advisors off by default
 
 - **Human user:** owns product direction and approves execution briefs for new
   or ambiguous product work.
-- **Main session:** preserves the user's intent, routes domain requests
-  through the leads, coordinates cross-domain work, and integrates and
-  reviews results.
+- **Main session:** preserves the user's intent, holds the calibrated
+  understanding check with the user, routes domain requests through the
+  leads, coordinates cross-domain work, and integrates and reviews results.
+  It never approves consequential state — merging, closing, releasing,
+  deploying, messaging real users — on the user's behalf.
 - **Product & Strategy:** turns new product ideas, strategic questions, and
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
-  tests or product direction.
-- **Quality / QA:** verifies assigned acceptance criteria and reports evidence,
-  gaps, and residual uncertainty.
+  tests or product direction. It owns the mechanics of VCS and issue-tracker
+  hygiene, not the consequential state: remote-visible actions run only under
+  task-scoped preauthorization naming each action, and merging, closing,
+  releasing, deploying, and messaging real users are decided by the user
+  beforehand.
+- **Quality / QA:** verifies assigned acceptance criteria and reports
+  evidence, gaps, and residual uncertainty. It owns the hard end-to-end
+  gate — the complete relevant flow across every impacted surface and layer —
+  and work with missing, incomplete, failed, blocked, or flaky evidence is
+  reported as not done, never as a pass. Engineering is instructed to submit
+  every implementation for independent QA review before Main integration and
+  final approval; QA's review and handoff guidance is prompt-level, not
+  runtime-enforced.
 - **Design:** defines user flows, information architecture, interaction
   patterns, prototypes, and visual direction.
 - **Content:** writes and edits documentation and product copy against the
@@ -68,9 +81,14 @@ Main integrates cross-domain results and performs the final review
 (`agent/RULES.md`, `agent/agents/`).
 
 Delegated briefs restate the requested outcome and non-goals and reference the
-applicable acceptance criteria. The approved briefing is the authoritative
-criterion inventory; QA reports every criterion, and the main session
-reconciles the evidence and checks for unapproved scope (`agent/RULES.md`).
+applicable acceptance criteria; each brief also states whether direct contact
+with the user is in scope for that slice — by default workers report only to
+their lead. A worker mirrors the brief back to its lead before starting and
+escalates ambiguity or contradiction instead of resolving it by guessing; the
+lead checks the mirror against the brief. The approved briefing is the
+authoritative criterion inventory; QA reports every criterion, and the main
+session reconciles the evidence and checks for unapproved scope
+(`agent/RULES.md`, `agent/skills/domain-lead-delegation/`).
 
 **Soft limit:** semantic routing is instruction-driven, not guaranteed by a
 hook. The accepted, disclosed deviations are that the main session may answer
@@ -98,11 +116,27 @@ advisors are off after an update unless the effective config confirms it.
   approval step.
 - The user's requested outcome and approved scope constrain the work.
   Additions beyond that scope require explicit user approval.
+- The user may preauthorize exactly named low-risk actions in advance, with
+  their scope exactly named; anything beyond the named scope is not
+  preauthorized. High-stakes, hard-to-reverse, or externally affecting work
+  is approved by the user beforehand, and uncertainty about which tier
+  applies pauses the work.
+- Remote-visible actions — pushing to a shared remote, opening or updating a
+  PR, issue comments or state changes visible to others — require
+  task-scoped explicit preauthorization naming each such action; "normal VCS
+  flow" is not preauthorization. Merging, closing, releasing, deploying, and
+  messaging real users are consequential state and always need separate user
+  approval, even when the surrounding mechanics were preauthorized.
+- Nothing is done, working, or safe without executed, passing evidence in the
+  required scope. Blocked, unrun, failed, flaky, or partial evidence is not a
+  pass, and no agent may waive QA's end-to-end gate or describe missing
+  evidence as a pass.
 - The user owns product direction and scope decisions; agents do not approve
   those decisions on the user's behalf.
 
 These boundaries are defined in `agent/AGENTS.md`, `agent/RULES.md`, and the
-domain agent definitions in `agent/agents/`.
+domain agent definitions in `agent/agents/`. They are prompt-level
+instructions; OMP does not enforce them technically.
 
 ## Installation
 
@@ -205,7 +239,8 @@ the exact version an update installs.
 | [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
-| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty |
+| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty, approval tiers, done-means-evidenced |
+| [`agent/PERSONALITY.md`](agent/PERSONALITY.md) | Main-session communication style: concise, accessible voice and calibrated two-way understanding checks (style only; not worker-facing rules) |
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: empty `extensions` declaration, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
 | [`agent/profile-config.schema.json`](agent/profile-config.schema.json) | Narrow JSON Schema editor aid for `extensions` in `agent/config.yml` (not a full OMP config schema) |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |

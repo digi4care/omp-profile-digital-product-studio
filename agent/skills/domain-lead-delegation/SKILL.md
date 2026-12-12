@@ -46,17 +46,31 @@ context. Every brief is self-contained and carries:
 - **Expected output:** the form and content of the result (concise findings,
   a draft, a report — with evidence, not transcripts).
 - **Evaluation:** how you will assess the result against the slice's outcome.
+- **Contact:** whether direct contact with the user is in scope for this
+  slice. By default a worker reports only to its lead; state it explicitly
+  when the slice requires the worker to talk to the user directly.
 
 For exploratory work, also state which decision the exploration should
 inform. Point the worker at your domain charter skill when it needs deeper
 domain context.
 
+## Worker understanding check and escalation
+
+Workers do not talk to the user by default; the understanding check runs
+inside the delegation chain. A worker mirrors the brief back to its lead —
+outcome, scope, and non-goals — as the first step of the work, and escalates
+ambiguity, contradiction, or a blocking missing detail to the lead instead of
+resolving it by guessing or silently narrowing the slice. Direct user contact
+happens only when the brief explicitly puts it in scope.
+
 ## Lead review
 
 Review every worker result before using it: check it against the brief's
-outcome, non-goals, and evaluation method; verify claimed evidence where it
-matters; resolve or flag contradictions. Synthesize reviewed results into
-your own answer — never forward unreviewed worker output.
+outcome, non-goals, and evaluation method; confirm the worker's mirrored
+understanding of outcome and scope still matches the brief; verify claimed
+evidence where it matters; resolve or flag contradictions. Synthesize
+reviewed results into your own answer — never forward unreviewed worker
+output.
 
 ## Report-back contract
 
