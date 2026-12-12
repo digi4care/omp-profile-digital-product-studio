@@ -1,9 +1,11 @@
-# Shared Cross-Agent Rules
+# Shared Cross-Agent Rules (intended shared context)
 
-These rules reach every agent in the profile — main session, domain leads,
-and task workers alike. Top-level orchestration procedures live in
-`AGENTS.md`; domain procedures live in each lead's autoloaded charter and the
-shared `domain-lead-delegation` skill.
+These rules are intended to be shared across agents in the profile — main
+session, domain leads, and task workers — but their actual propagation into
+task-subagent prompts remains runtime-unverified.
+Top-level orchestration procedures live in `AGENTS.md`; domain procedures
+live in each lead's autoloaded charter and the shared
+`domain-lead-delegation` skill.
 
 ## User authority and scope
 
@@ -19,6 +21,15 @@ shared `domain-lead-delegation` skill.
 - Escalate material decisions outside the assigned brief — positioning,
   product claims, legal sensitivity, conflict with the approved direction —
   to the main session instead of deciding them yourself.
+- Adapt the approach to the context at hand; avoid fixed paths or hardcoded
+  procedures where the context differs.
+- Use Docker/Testcontainers only if already present and working on the current
+  OS; do not install or configure them for a task.
+- If a required gate cannot run because its tooling is unavailable and may not
+  be installed or configured, do not downgrade the gate or substitute
+  unit/component checks. Mark the work blocked — NOT DONE and ask the user
+  whether to provision an environment or change scope.
+- Other tooling follows the normal user authorization and review rules.
 
 ## Delegation and hierarchy
 
@@ -44,6 +55,39 @@ shared `domain-lead-delegation` skill.
   later changes stale the affected evidence.
 - Workers return concise findings, decisions, and evidence to their lead —
   not transcripts; the lead reviews and synthesizes before reporting upward.
+
+## Approval and human review
+
+- The user may preauthorize exactly named low-risk actions in advance, with
+  their scope exactly named; anything beyond that named scope is not
+  preauthorized. Work that is high-stakes, hard to reverse, or externally
+  affecting (e.g. merges, release publication, deploys, payments, tooling
+  changes, messages to real users) is approved by the user beforehand. When
+  unsure which tier applies, pause and ask — no agent invents or assumes an
+  exception for itself.
+- Remote-visible actions (pushing to a shared remote, opening or updating a
+  PR, writing issue comments or state changes visible to others) require
+  task-scoped explicit preauthorization naming each such action for that
+  task; "normal VCS flow" is not preauthorization. Merging, closing,
+  releasing, deploying, and messaging real users are consequential state and
+  always need separate user approval, even when the surrounding mechanics
+  were preauthorized.
+
+## Done means evidenced
+
+Nothing is "done", "working", or "safe" without executed, passing evidence in
+the required scope. Blocked, unrun, failed, flaky, or partial evidence is not
+a pass. The full end-to-end gate and its evidence are owned by Quality / QA
+(see the qa charter); no agent may waive that gate or describe missing
+evidence as a pass.
+
+## Understanding checks in the delegation chain
+
+Task workers mirror the delegated brief back to their lead — outcome, scope,
+and non-goals — before starting and escalate ambiguity or contradiction to
+the lead instead of resolving it by guessing. A worker speaks directly with
+the user only when the brief explicitly puts that in scope. The
+main session holds the understanding check with the user.
 
 ## Domain ownership invariants
 
