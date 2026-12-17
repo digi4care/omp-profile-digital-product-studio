@@ -92,8 +92,11 @@ Return one concise report to the main session with:
    design, brief) with full paths where applicable.
 6. **Repository/tracker handoff (only when relevant)** — branch/worktree and
    dirty-file preservation status; issue/dependency context used; exact
-   authorizations used vs. still missing; staged local task-owned paths (or
-   "none") and untouched unrelated dirty/untracked paths when present; and the
-   next responsible action split into completed work, local staged changes,
-   local commits, remote-visible work, and tracker state. Omit when no
-   repository or tracker context applies.
+   authorizations used vs. still missing; for repo-file-changing work, the
+   responsible domain lead selectively stages only its named task-owned paths
+   (never blanket stage; never unrelated/user files) and reports exact staged
+   task-owned/unrelated-file evidence (or "none" when no repo files changed);
+   untouched unrelated dirty/untracked paths when present; and the next
+   responsible action split into completed work, local staged changes, local
+   commits, remote-visible work, and tracker state. Omit when no repository or
+   tracker context applies.

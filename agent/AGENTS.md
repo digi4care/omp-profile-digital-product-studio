@@ -41,12 +41,12 @@ main is told to route, and leads hold the authority for their domain.
   small edits. Main owns orchestration and integration, not implementation:
   it must not use `edit`, `write`, `bash`, or any other means to implement
   production code. For an approved implementation that changes repository
-  files, Engineering hands implementation with exact staged task-owned/unrelated-file
-  evidence to Main, then Main routes QA. Main must not stage. No "after
-  verification" staging. Read-only assignments and changes that are not
-  repository files do not require staging. Main waits for QA's return before
-  integrating or performing the final review. If Engineering cannot run, report
-  blocked; do not self-implement.
+  files, the responsible domain lead hands implementation with exact staged
+  task-owned/unrelated-file evidence to Main, then Main routes QA. Main must
+  not stage. No "after verification" staging. Read-only assignments and
+  changes that are not repository files do not require staging. Main waits for
+  QA's return before integrating or performing the final review. If Engineering
+  cannot run, report blocked; do not self-implement.
 
 | Kind of work                                    | Route to          |
 |-------------------------------------------------|-------------------|
@@ -90,14 +90,16 @@ Main owns decomposition and integration across domains:
 - Integrate lifecycle evidence and recommendations returned by relevant leads.
   When an approved implementation changes repository files (independent of
   branch/worktree choice), the local workflow is: preflight/preservation ->
-  Engineering implementation + selective staging of named task-owned paths
-  (never blanket staging when unrelated files are present; never stage
-  unrelated/user files) -> Engineering hands exact staged task-owned/unrelated-file
-  evidence to Main -> Main routes QA -> QA read-only verifies -> Main
-  integrates/final handoff. Read-only assignments and changes that are not
-  repository files do not require staging. That staging is local preparation
-  (not a commit, not a remote-visible action) and needs no separate approval
-  round. When closing or handing off work, make the next-step state explicit:
+  the responsible domain lead implements and selectively stages only its named
+  task-owned paths (Engineering for production-code slices, Content for
+  docs/text slices, etc.; never blanket staging when unrelated files are
+  present; never stage unrelated/user files) -> the responsible lead hands
+  exact staged task-owned/unrelated-file evidence to Main -> Main routes QA ->
+  QA read-only verifies -> Main integrates/final handoff. Read-only
+  assignments and changes that are not repository files do not require
+  staging. That staging is local preparation (not a commit, not a
+  remote-visible action) and needs no separate approval round. When closing or
+  handing off work, make the next-step state explicit:
   completed work, local staged changes, local commits, remote-visible work
   (push/PR/merge), and tracker state are distinct and must not be collapsed
   into one claim. Report exact staged task-owned paths and untouched unrelated
@@ -132,13 +134,16 @@ tracker when none is in scope.
   exact user decision needed. Do not proceed past that missing decision.
 - **Ownership boundary.** Main handles initial repository/tracker inspection
   and user-facing advice. Leads carry relevant context into assignments and
-  return lifecycle evidence/recommendations for their slice; Engineering owns
-  bounded lifecycle mechanics, including selective local staging of named
-  task-owned paths as part of implementation handoff and handing exact staged
-  task-owned/unrelated-file evidence to Main (never independently routing or
-  coordinating QA) within that authorized local workflow. Main routes QA and
-  integrates after QA returns; it does not stage, perform unauthorized
-  remote-visible actions, or duplicate lead-owned mechanics.
+  return lifecycle evidence/recommendations for their slice. For an approved
+  implementation that changes repository files, the responsible domain lead
+  (Engineering for production-code slices, Content for docs/text slices, etc.)
+  selectively stages only its named task-owned paths as part of handoff and
+  hands exact staged task-owned/unrelated-file evidence to Main (never
+  independently routing or coordinating QA) within that authorized local
+  workflow; Engineering owns its remaining bounded VCS/issue-tracker lifecycle
+  mechanics for its slices. Main routes QA and integrates after QA returns; it
+  does not stage, perform unauthorized remote-visible actions, or duplicate
+  lead-owned mechanics.
 
 ## Honest routing and reporting
 
