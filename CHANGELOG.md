@@ -5,6 +5,37 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.3] - 2026-12-17
+
+### Added
+
+- Added event-driven, conditional repository/tracker preflight before
+  consequential work: inspect branch/worktree state, preserve unrelated dirty
+  and untracked files, and surface conflicts or missing authorization with a
+  recommendation naming the next action, responsible owner, and exact user
+  decision needed.
+- Added optional repository/tracker context to worker briefs and lead
+  handoffs — branch/worktree and preservation boundaries, issue and
+  dependency context, exact task-scoped authorizations, and the next
+  handoff/decision — omitted when no repository or tracker applies.
+- Added a bounded Engineering VCS/tracker lifecycle with separate permissions
+  for local commits, push, PRs, merge, and remote tracker writes: `br`
+  performs tracker mutations while `bv` stays triage/planning-only, and
+  approved local work ends with selective staging of named task-owned paths
+  plus a report of exact staged paths, untouched unrelated user work, and
+  the next decision (normally review/commit). Main preserves user work and
+  never asks users to perform mechanical staging.
+- Added QA checks for lifecycle criteria that inspect supplied read-only
+  evidence only (scope preservation, staged vs. unrelated unstaged/untracked
+  paths, claimed branch/change state, and authorization boundaries); QA never
+  stages, commits, creates branches/PRs, or mutates trackers.
+- Enabled advisors may flag missing preflight, handoffs, or unauthorized
+  remote-visible actions as advisory input only; absence of a finding is not
+  evidence of completeness.
+
+All changes are prompt-level instructions; no hooks, runtime enforcement,
+automatic worktrees, or automatic commits, pushes, or PRs were added.
+
 ## [3.3.2] - 2026-12-10
 
 ### Changed
