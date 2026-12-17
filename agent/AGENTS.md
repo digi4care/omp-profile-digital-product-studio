@@ -40,10 +40,13 @@ main is told to route, and leads hold the authority for their domain.
 - Production-code implementation always routes through Engineering, including
   small edits. Main owns orchestration and integration, not implementation:
   it must not use `edit`, `write`, `bash`, or any other means to implement
-  production code. After Engineering hands off, Main must route in-scope
-  verification to QA and wait for QA's return before integrating or
-  performing the final review. If Engineering cannot run, report blocked;
-  do not self-implement.
+  production code. For an approved implementation that changes repository
+  files, the responsible domain lead hands implementation with exact staged
+  task-owned/unrelated-file evidence to Main, then Main routes QA. Main must
+  not stage. No "after verification" staging. Read-only assignments and
+  changes that are not repository files do not require staging. Main waits for
+  QA's return before integrating or performing the final review. If Engineering
+  cannot run, report blocked; do not self-implement.
 
 | Kind of work                                    | Route to          |
 |-------------------------------------------------|-------------------|
@@ -74,7 +77,9 @@ Main owns decomposition and integration across domains:
 - Every delegated brief restates the slice's outcome and non-goals and
   references the applicable acceptance criteria by the briefing's existing
   IDs or section references where it supplies them — never inventing IDs;
-  quote the criterion wording where it has none.
+  quote the criterion wording where it has none. When repository or tracker
+  context is relevant, include the conditional context field defined by the
+  domain-lead delegation contract; omit it when not relevant.
 - Integrate lead reports and run the final review once, after delegated work
   lands. The final review checks evidence against every applicable acceptance
   criterion in both directions: no unmet criterion, and no feature,
@@ -82,9 +87,63 @@ Main owns decomposition and integration across domains:
   The approved briefing is the authoritative criterion inventory; reconcile
   every QA report against it, and record any explicit user-approved scope
   change in the briefing before continuing.
+- Integrate lifecycle evidence and recommendations returned by relevant leads.
+  When an approved implementation changes repository files (independent of
+  branch/worktree choice), the local workflow is: preflight/preservation ->
+  the responsible domain lead implements and selectively stages only its named
+  task-owned paths (Engineering for production-code slices, Content for
+  docs/text slices, etc.; never blanket staging when unrelated files are
+  present; never stage unrelated/user files) -> the responsible lead hands
+  exact staged task-owned/unrelated-file evidence to Main -> Main routes QA ->
+  QA read-only verifies -> Main integrates/final handoff. Read-only
+  assignments and changes that are not repository files do not require
+  staging. That staging is local preparation (not a commit, not a
+  remote-visible action) and needs no separate approval round. When closing or
+  handing off work, make the next-step state explicit:
+  completed work, local staged changes, local commits, remote-visible work
+  (push/PR/merge), and tracker state are distinct and must not be collapsed
+  into one claim. Report exact staged task-owned paths and untouched unrelated
+  dirty/untracked paths separately, and recommend the next real decision
+  (normally review/commit when local staging is complete) rather than asking
+  the user to perform local staging.
 - A green test or check is evidence only for what it actually verified under
   the stated conditions. Record unverified criteria, material risks, gaps,
   and residual uncertainty.
+
+## Repository and tracker preflight (conditional)
+
+Apply this when a request has a repository or when a tracker is in scope.
+Do not turn a normal request into a questionnaire, and do not require a
+tracker when none is in scope.
+
+- **Repository preflight.** Before agents change files, inspect the relevant
+  instructions and repository state: branch, worktree, and dirty/unrelated
+  files. Preserve unrelated work; never stage, revert, move, or claim it.
+  Make a conscious branch/worktree decision from repository and task context.
+  A worktree is an option when it reduces risk or conflict, never a blanket
+  mandate for every implementation request.
+- **Tracker preflight.** When a tracker is in scope, identify the existing
+  issue and its dependencies first. Use configured read-only tools for
+  inspection. Reserve tracker writes and any remote-visible tracker action for
+  explicit task-scoped authorization that names the action. Do not invent an
+  issue for every small request.
+- **Consequential-work gate.** Before consequential repository or tracker
+  work, surface concrete conflicting or missing instructions, missing
+  authorization, scope threats, or blocked next steps. Give a compact
+  recommendation that names the next action, the responsible owner, and the
+  exact user decision needed. Do not proceed past that missing decision.
+- **Ownership boundary.** Main handles initial repository/tracker inspection
+  and user-facing advice. Leads carry relevant context into assignments and
+  return lifecycle evidence/recommendations for their slice. For an approved
+  implementation that changes repository files, the responsible domain lead
+  (Engineering for production-code slices, Content for docs/text slices, etc.)
+  selectively stages only its named task-owned paths as part of handoff and
+  hands exact staged task-owned/unrelated-file evidence to Main (never
+  independently routing or coordinating QA) within that authorized local
+  workflow; Engineering owns its remaining bounded VCS/issue-tracker lifecycle
+  mechanics for its slices. Main routes QA and integrates after QA returns; it
+  does not stage, perform unauthorized remote-visible actions, or duplicate
+  lead-owned mechanics.
 
 ## Honest routing and reporting
 
@@ -123,3 +182,10 @@ are advisory input to the main session only: non-authoritative, never
 routing work, never deciding scope or completion. Main alone owns routing,
 scope, and completion decisions. A fresh profile defaults advisors off; the
 user may toggle them per session.
+
+When an advisor is enabled, it may flag missing preflight or handoffs,
+unauthorized remote-visible actions, and unresolved conflicts as advisory
+input. This duty is advisory-only: it never guarantees coverage, never
+authorizes or performs actions, and absence of an advisor finding is not
+evidence that preflight or authorization is complete. When advisors are
+disabled, the same limits apply and no coverage is implied.

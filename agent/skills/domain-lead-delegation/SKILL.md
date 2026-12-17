@@ -42,6 +42,12 @@ context. Every brief is self-contained and carries:
   where the briefing supplies them — the applicable acceptance criteria by
   their existing IDs or section references (never invent IDs; quote the
   criterion wording where it has none).
+- **Repository/tracker context (only when relevant):** known branch/worktree
+  and dirty-file preservation boundaries; existing issue identity and
+  dependencies when a tracker is in scope; exact task-scoped authorizations
+  already granted (name each remote-visible action); and the required next
+  handoff/decision. Omit this field when no repository or tracker context
+  applies. Do not add routine VCS steps when irrelevant.
 - **Perspective:** the task-specific angle or expertise framing where useful.
 - **Expected output:** the form and content of the result (concise findings,
   a draft, a report — with evidence, not transcripts).
@@ -84,3 +90,13 @@ Return one concise report to the main session with:
    session must pick up.
 5. **Artifact** — the domain-specific deliverable (code, report, text,
    design, brief) with full paths where applicable.
+6. **Repository/tracker handoff (only when relevant)** — branch/worktree and
+   dirty-file preservation status; issue/dependency context used; exact
+   authorizations used vs. still missing; for repo-file-changing work, the
+   responsible domain lead selectively stages only its named task-owned paths
+   (never blanket stage; never unrelated/user files) and reports exact staged
+   task-owned/unrelated-file evidence (or "none" when no repo files changed);
+   untouched unrelated dirty/untracked paths when present; and the next
+   responsible action split into completed work, local staged changes, local
+   commits, remote-visible work, and tracker state. Omit when no repository or
+   tracker context applies.

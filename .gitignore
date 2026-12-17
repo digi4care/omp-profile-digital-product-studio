@@ -1,4 +1,5 @@
-.beads/
+.beads/*
+!.beads/issues.jsonl
 docs/vision.md
 docs/vision-decisions.md
 docs/vision-implementation-plan.md
