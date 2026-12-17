@@ -40,7 +40,8 @@ main is told to route, and leads hold the authority for their domain.
 - Production-code implementation always routes through Engineering, including
   small edits. Main owns orchestration and integration, not implementation:
   it must not use `edit`, `write`, `bash`, or any other means to implement
-  production code. After Engineering hands off, Main must route in-scope
+  production code. After Engineering hands off implementation with exact
+  staged task-owned/unrelated-file evidence, Main must route in-scope
   verification to QA and wait for QA's return before integrating or
   performing the final review. If Engineering cannot run, report blocked;
   do not self-implement.
@@ -86,11 +87,13 @@ Main owns decomposition and integration across domains:
   change in the briefing before continuing.
 - Integrate lifecycle evidence and recommendations returned by relevant leads.
   When approved implementation includes explicit feature-branch creation, the
-  local workflow covers preflight/preservation, implementation, verification,
-  and selective staging of only named task-owned paths (never blanket staging
-  when unrelated files are present; never stage unrelated/user files); that
-  staging is local preparation (not a commit, not a remote-visible action) and
-  needs no separate approval round. When closing or handing off work, make the
+  local workflow is: preflight/preservation -> Engineering implementation +
+  selective staging of named task-owned paths (never blanket staging when
+  unrelated files are present; never stage unrelated/user files) -> Engineering
+  hands exact staged task-owned/unrelated-file evidence to QA -> QA read-only
+  verification -> Main integrates/final handoff after QA. That staging is local
+  preparation (not a commit, not a remote-visible action) and needs no
+  separate approval round. When closing or handing off work, make the
   next-step state explicit: completed work, local staged changes, local
   commits, remote-visible work (push/PR/merge), and tracker state are
   distinct and must not be collapsed into one claim. Report exact staged
@@ -127,9 +130,11 @@ tracker when none is in scope.
   and user-facing advice. Leads carry relevant context into assignments and
   return lifecycle evidence/recommendations for their slice; Engineering owns
   bounded lifecycle mechanics, including selective local staging of named
-  task-owned paths after verification within that authorized local workflow.
-  Main integrates those reports; it does not perform unauthorized
-  remote-visible actions or duplicate lead-owned mechanics.
+  task-owned paths as part of implementation handoff (before QA verification)
+  and handing exact staged task-owned/unrelated-file evidence to QA within that
+  authorized local workflow. Main integrates after QA returns; it does not
+  stage, perform unauthorized remote-visible actions, or duplicate lead-owned
+  mechanics.
 
 ## Honest routing and reporting
 
