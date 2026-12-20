@@ -5,6 +5,34 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-20
+
+### Changed
+
+- **Breaking:** every AI repository write now requires a task branch; default
+  and protected branches are read-only for AI writes, with no path-disjoint
+  write exception. Read-only inspection remains allowed on any branch.
+- Added a short, task-specific preflight before each repository write
+  (branch/worktree, status/diff, named task-owned paths, and authorization),
+  preserving dirty and untracked user work and keeping selective staging,
+  QA verification, and commit separate.
+- Task-worker briefs repeat the write gate; workers do not assume context-file
+  inheritance and must pause and escalate when required rules, branch/worktree,
+  or authorization context is missing or uncertain.
+- Parallel writers use separate worktrees or serialize; patch integration
+  targets only the task-branch parent, and agents never execute merges.
+- Engineering lead fills an advisory-only Git-Steward role: at most one consult
+  routed through Main, creating no new agent or authorization; unresolved
+  issues escalate to Main without blocking unrelated non-overlapping work.
+- Clarified that AI review is not human GitHub review/approval; the package
+  version (`config.yml`) and matching `CHANGELOG.md` entry are included in the
+  staged revision QA verifies, and relevant changes after QA require
+  re-verification. Status and recovery rules distinguish worktree, staging,
+  commit, push, PR, and merge with stop/preserve instructions.
+
+All changes are prompt-level instructions; no hooks, runtime enforcement,
+automatic worktrees, or automatic commits, pushes, or PRs were added.
+
 ## [3.4.0] - 2026-12-17
 
 ### Added

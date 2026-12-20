@@ -36,22 +36,27 @@ automatic routing), bounded delegation depth, and advisors off by default
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
   tests or product direction. It owns the mechanics of VCS and issue-tracker
-  hygiene, not the consequential state: remote-visible actions run only under
-  task-scoped preauthorization naming each action, and merging, closing,
-  releasing, deploying, and messaging real users are decided by the user
-  beforehand.
-- **Quality / QA:** verifies assigned acceptance criteria and reports
-  evidence, gaps, and residual uncertainty. It owns the hard end-to-end
-  gate — the complete relevant flow across every impacted surface and layer —
-  and work with missing, incomplete, failed, blocked, or flaky evidence is
-  reported as not done, never as a pass. Engineering is instructed to submit
-  every implementation for independent QA review before Main integration and
-  final approval; QA's review and handoff guidance is prompt-level, not
+  hygiene on a task branch, not the consequential state: remote-visible
+  actions run only under task-scoped preauthorization naming each action, and
+  agents never execute merges — merging, closing, releasing, deploying, and
+  messaging real users are decided by the user beforehand. Acting as advisory
+  Git-Steward, Engineering answers at most one Main-routed consult per task on
+  branch/worktree, dirty-work preservation, or patch integration (advisory
+  only, no new agent or authorization; unresolved questions escalate to Main).
+- **Quality / QA:** independently verifies assigned acceptance criteria and
+  reports evidence, gaps, and residual uncertainty. It owns the hard
+  end-to-end gate — the complete relevant flow across every impacted surface
+  and layer — and work with missing, incomplete, failed, blocked, or flaky
+  evidence is reported as not done, never as a pass. Engineering is instructed
+  to submit every implementation for independent QA review before Main
+  integration and final review; relevant changes after QA require
+  re-verification. QA's review and handoff guidance is prompt-level, not
   runtime-enforced.
 - **Design:** defines user flows, information architecture, interaction
   patterns, prototypes, and visual direction.
-- **Content:** writes and edits documentation and product copy against the
-  approved brief.
+- **Content:** writes and edits policy text (`agent/`), `README.md`,
+  `CHANGELOG.md`, documentation, and product copy against the approved brief,
+  staging only named Content-owned paths.
 - **Marketing:** handles market/customer research, positioning, channels,
   campaign goals, and measurement based on approved Product & Strategy
   direction.
@@ -134,9 +139,31 @@ advisors are off after an update unless the effective config confirms it.
 - The user owns product direction and scope decisions; agents do not approve
   those decisions on the user's behalf.
 
+### Repository write gate
+
+- Read-only repository inspection is allowed on any branch. Every AI
+  repository write requires a task branch: default and protected branches are
+  read-only for AI writes, with no path-disjoint write exception.
+- A short preflight runs before each repository write: branch/worktree,
+  status/diff, named task-owned paths, and task-scoped authorization. Dirty
+  and untracked user work stays untouched; selective staging, QA verification,
+  and commit are separate steps.
+- Task-worker briefs repeat the gate. Workers do not assume context-file
+  inheritance and pause/escalate if required rules or branch/authorization
+  context is missing.
+- Parallel writers use separate worktrees or serialize; patch integration
+  targets only the task-branch parent, and agents never merge. The package
+  version (`config.yml`) and matching `CHANGELOG.md` entry are included in the
+  staged revision QA verifies; relevant changes after QA require
+  re-verification.
+- Status and recovery distinguish worktree, staging, commit, push, PR, and
+  merge, with stop-and-preserve on uncertainty. AI review is not human GitHub
+  review/approval.
+
 These boundaries are defined in `agent/AGENTS.md`, `agent/RULES.md`, and the
 domain agent definitions in `agent/agents/`. They are prompt-level
-instructions; OMP does not enforce them technically.
+instructions; OMP does not enforce them technically, and patch-merge or guard
+settings are not general sandbox guarantees.
 
 ## Installation
 
@@ -227,8 +254,10 @@ the exact version an update installs.
   `task.maxRecursionDepth` in `agent/config.yml`.
 - Model routes in `agent/config.yml` are machine-specific; adjust them when
   applying the overlay on another machine.
-- Worktree isolation applies only when an assignment explicitly requests it
-  (`agent/config.yml`).
+- OMP task isolation (`task.isolation` in `agent/config.yml`) applies only
+  when an assignment explicitly requests isolated work; the mandatory
+  task-branch rule and separate-worktree policy for parallel writers are
+  prompt-level workflow rules, not automatic worktree creation.
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.
 
@@ -238,8 +267,8 @@ the exact version an update installs.
 |---|---|
 | [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
-| [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
-| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty, approval tiers, done-means-evidenced |
+| [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, repository write preflight and advisory Git-Steward routing, honest reporting |
+| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, repository write gate, evidence honesty, approval tiers, done-means-evidenced |
 | [`agent/PERSONALITY.md`](agent/PERSONALITY.md) | Main-session communication style: concise, accessible voice and calibrated two-way understanding checks (style only; not worker-facing rules) |
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: empty `extensions` declaration, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
 | [`agent/profile-config.schema.json`](agent/profile-config.schema.json) | Narrow JSON Schema editor aid for `extensions` in `agent/config.yml` (not a full OMP config schema) |

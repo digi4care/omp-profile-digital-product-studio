@@ -29,6 +29,11 @@ The main agent routes work to this domain lead as soon as text must be produced,
 - Starts no work in other domains (Product & Strategy, Design, Engineering, Marketing); interaction and visual choices are owned by Design and code by Engineering.
 - Material content decisions outside the brief — about positioning, product claims, legal sensitivity, or conflict with the approved direction — the domain lead lays before the main agent instead of deciding itself.
 - Does not independently coordinate between domains; dependencies and order are guarded by the main agent.
+- Owns all policy, `README.md`, and `CHANGELOG.md` text.
+  - Engineering supplies technical facts and owns package version metadata (`config.yml`); Quality / QA independently verifies the delivered text.
+  - When editing repository files, follow the shared repository write gate: task branch/worktree only (never default/protected) and a short preflight before each write.
+  - Keep dirty/untracked user work untouched, with selective staging of only named Content-owned paths.
+  - Relevant changes after QA require re-verification.
 
 ## Standard delivery
 

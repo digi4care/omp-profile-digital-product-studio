@@ -73,6 +73,31 @@ live in each lead's autoloaded charter and the shared
   always need separate user approval, even when the surrounding mechanics
   were preauthorized.
 
+## Repository write gate
+
+- Read-only repository inspection is allowed on any branch. Every AI
+  repository write (editing, creating, or deleting repository files,
+  staging, or committing) requires a task branch: default and protected
+  branches are read-only for AI writes, with no path-disjoint write
+  exception.
+- Run a short, task-specific preflight before each repository write:
+  confirm the current branch/worktree, status/diff, named task-owned paths,
+  and task-scoped authorization. Dirty and untracked user work remains
+  untouched; only named task-owned paths change.
+- Parallel writers use separate worktrees or serialize. Patch integration
+  targets only the task-branch parent; agents never execute merges.
+- Task-worker briefs repeat this gate. Workers must not assume context-file
+  inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,
+  branch/worktree, or authorization context is missing or uncertain, pause
+  and escalate to the lead or main session instead of writing.
+- Report worktree, staging, local commit, push, PR, and merge as distinct
+  states. On unexpected dirty state, missing context, or uncertain
+  authorization, stop and preserve the working tree — never reset, stash,
+  clean, or revert user work.
+- These are prompt-level rules, not technical sandbox enforcement: OMP does
+  not block default-branch writes, and patch-merge or guard settings are not
+  general sandbox guarantees.
+
 ## Done means evidenced
 
 Nothing is "done", "working", or "safe" without executed, passing evidence in
