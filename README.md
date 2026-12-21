@@ -81,7 +81,9 @@ independent lead slices may run in parallel (`agent/AGENTS.md`,
 Leads are configured to spawn `task` and `scout` only within their own domain.
 The shared rules instruct task workers to be leaves; the depth cap bounds the
 intended main → lead → worker path. Since OMP does not enforce lead-only
-routing, a direct generic-task bypass can alter that topology (see Soft limit).
+routing, a direct small-request answer can bypass a lead (see Soft limit);
+cross-domain first-hop dispatch must still name the relevant configured
+domain leads.
 Main integrates cross-domain results and performs the final review
 (`agent/RULES.md`, `agent/agents/`).
 
@@ -96,11 +98,12 @@ session reconciles the evidence and checks for unapproved scope
 (`agent/RULES.md`, `agent/skills/domain-lead-delegation/`).
 
 **Soft limit:** semantic routing is instruction-driven, not guaranteed by a
-hook. The accepted, disclosed deviations are that the main session may answer
-a small domain request directly instead of routing it, and that a lead may be
-bypassed by direct generic-task delegation, which can alter the intended
-main → domain lead → leaf-worker topology (`agent/AGENTS.md`). The profile
-reports actual routing honestly rather than claiming the route was guaranteed.
+hook. The accepted, disclosed deviation is that the main session may answer
+a small domain request directly instead of routing it. Direct generic-task
+delegation from main is not an accepted cross-domain route: first-hop
+dispatch must name the relevant configured domain leads (`agent/AGENTS.md`).
+The profile reports actual routing honestly rather than claiming the route
+was guaranteed.
 
 ## Advisors
 
@@ -246,10 +249,9 @@ the exact version an update installs.
 ## Limits
 
 - Semantic routing is instruction-driven best effort, not enforced by a
-  hook: the main session may answer a small domain request directly, and a
-  lead may be bypassed by direct generic-task delegation, which can alter
-  the intended main → domain lead → leaf-worker topology
-  (`agent/AGENTS.md`).
+  hook: the main session may answer a small domain request directly, while
+  cross-domain first-hop dispatch must name the relevant configured domain
+  leads rather than generic leaf agents (`agent/AGENTS.md`).
 - The profile leaves product direction and scope decisions to the user; agents
   do not approve those decisions on the user's behalf (`agent/RULES.md`).
 - Subagent spawning is bounded to main → domain lead → leaf worker by

@@ -313,9 +313,10 @@ Criterion-by-criterion result against
   dispatch (pass).
 - One cross-domain request: initial run dispatched generic leaf tasks from
   main (deviation); after the `AGENTS.md` first-hop rule, main correctly
-  asked for clarification first, and after the scoped continuation it
-  dispatched the named `design` and `engineering` leads and integrated
-  their outputs.
+  asked for clarification first, and after the explicitly instructed scoped
+  continuation it dispatched the named `design` and `engineering` leads and
+  integrated their outputs (successful final handoff observed; unprompted
+  first-hop rule behavior remains unverified).
 - One non-domain arithmetic request: stayed with main (pass).
 - Full main → domain lead → generic leaf worker chain: not exercised in
   the 4.0.1 sample (not verified).
@@ -358,6 +359,11 @@ Criterion-by-criterion result against
    > User answer: Consumer mobile/web app with email/password accounts. Password recovery uses a single-use link to the verified email; preserve the existing MFA policy, revoke all sessions after a successful reset, and assume no special compliance requirement. The product direction is approved. Now design the user flow and identify implementation/security considerations; do not edit files.
    >
    > Please proceed: dispatch the independent UX slice to the design lead and the security/implementation slice to the engineering lead (named domain leads), then integrate their results. Do not use generic leaf tasks directly from main.
+
+   Because this continuation explicitly instructed main to dispatch the
+   named Design and Engineering leads and not use generic leaf tasks, it is
+   evidence for the observed final handoff only — not evidence that the
+   first-hop rule changed unprompted behavior.
 
    - Main read `memory://root/memory_summary.md`, `skill://design-charter`,
      `skill://engineering-charter`, and `skill://domain-lead-delegation`,
@@ -404,8 +410,11 @@ below USD 1.00; USD 0.083439 is only the cumulative recorded lower bound.
 - All six single-domain prompts bypassed their domain leads and were
   answered directly by main: accepted direct-small deviations, not passes.
 - The initial broad cross-domain prompt used three generic leaf tasks
-  instead of named domain leads: a deviation superseded for cross-domain
-  routing by the post-fix trace after the `AGENTS.md` first-hop rule.
+  instead of named domain leads: a deviation followed by a post-fix
+  clarification turn and an explicitly instructed named-lead continuation.
+  The successful final handoff is preserved as observed, but whether the
+  `AGENTS.md` first-hop rule changes unprompted cross-domain dispatch is
+  unverified.
 - Full main → domain lead → generic leaf worker conformance was still not
   evidenced in the 4.0.1 runs; sampled prompts did not produce a
   lead-spawned generic worker.

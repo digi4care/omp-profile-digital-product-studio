@@ -71,7 +71,8 @@ live in each lead's autoloaded charter and the shared
   task; "normal VCS flow" is not preauthorization. Merging, closing,
   releasing, deploying, and messaging real users are consequential state and
   always need separate user approval, even when the surrounding mechanics
-  were preauthorized.
+  were preauthorized. Agents never execute merges: a merge requires separate
+  explicit user authorization and is performed by the user.
 
 ## Repository write gate
 

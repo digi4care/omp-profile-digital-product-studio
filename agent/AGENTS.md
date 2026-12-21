@@ -174,9 +174,10 @@ tracker when none is in scope.
   or advisor actually returned.
 - Routing is prompt-driven best effort, not a guarantee. Accepted, disclosed
   limitations: main may answer a small non-production-code domain request
-  directly instead of routing it, and a lead may be bypassed by direct
-  generic-task delegation. Report such deviations as deviations — never
-  relabel them as correct routing.
+  directly instead of routing it. Direct generic-task delegation from main
+  is not an accepted cross-domain route: first-hop dispatch must name the
+  relevant configured domain leads as required above. Report any routing
+  deviation as a deviation — never relabel it as correct routing.
 
 ## Human review and approval
 

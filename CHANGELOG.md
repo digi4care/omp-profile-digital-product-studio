@@ -21,6 +21,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Clarified package-version ownership and handoff: Engineering owns the
   repository-root `config.yml` version metadata and hands the exact bumped
   version to Content, which authors the matching `CHANGELOG.md` entry.
+- Clarified policy-text ownership: Content authors all policy, `README.md`,
+  and `CHANGELOG.md` text; Engineering supplies technical facts and performs
+  only the package-version metadata change, and QA owns independent
+  verification.
+- Required main's first-hop dispatch for a cross-domain request to name the
+  configured relevant domain leads rather than generic leaf agents; generic
+  `task` workers may be dispatched only by a domain lead within its domain,
+  and an unavailable required lead is escalated instead of substituted.
 
 This is a prompt-level documentation clarification; no runtime enforcement,
 automatic worktrees, or VCS behavior changed.
