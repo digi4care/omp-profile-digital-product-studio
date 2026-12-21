@@ -151,7 +151,9 @@ advisors are off after an update unless the effective config confirms it.
 - Task-worker briefs repeat the gate. Workers do not assume context-file
   inheritance and pause/escalate if required rules or branch/authorization
   context is missing.
-- Parallel writers use separate worktrees or serialize; patch integration
+- Parallel writers may work on the same task branch when writing only
+  distinct task-owned paths, leaving default/protected refs and pre-existing
+  user files untouched; separate worktrees are not required. Patch integration
   targets only the task-branch parent, and agents never merge. The package
   version (`config.yml`) and matching `CHANGELOG.md` entry are included in the
   staged revision QA verifies; relevant changes after QA require
@@ -256,7 +258,7 @@ the exact version an update installs.
   applying the overlay on another machine.
 - OMP task isolation (`task.isolation` in `agent/config.yml`) applies only
   when an assignment explicitly requests isolated work; the mandatory
-  task-branch rule and separate-worktree policy for parallel writers are
+  task-branch rule and distinct-path rule for parallel writers are
   prompt-level workflow rules, not automatic worktree creation.
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.

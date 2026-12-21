@@ -5,6 +5,26 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.1] - 2026-12-21
+
+### Changed
+
+- Clarified Engineering's task-branch selection authority: Engineering
+  selects, reuses, or creates the task branch for an implementation slice
+  under the repository's branching and naming conventions, reusing an
+  assigned or existing task branch when one is designated.
+- Clarified parallel-write handling: concurrent writers may work on the same
+  authorized task branch when writing only distinct task-owned paths, leaving
+  default/protected refs and pre-existing user files untouched; separate
+  worktrees are not required. Patch integration still targets only the
+  task-branch parent, and agents never execute merges.
+- Clarified package-version ownership and handoff: Engineering owns the
+  repository-root `config.yml` version metadata and hands the exact bumped
+  version to Content, which authors the matching `CHANGELOG.md` entry.
+
+This is a prompt-level documentation clarification; no runtime enforcement,
+automatic worktrees, or VCS behavior changed.
+
 ## [4.0.0] - 2026-12-20
 
 ### Changed

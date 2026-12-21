@@ -19,6 +19,7 @@ The main agent routes work to this domain lead as soon as the user has approved 
 - Inspect relevant code, tests, and existing conventions before editing; do not deviate from existing patterns without reason.
 - Implement production code fully and follow through on all affected paths: validation, error handling, security, and accessibility are preserved; unrelated code remains untouched.
 - Supply the technical context and facts that Content needs to author documentation (e.g., API or architecture changes), and provide accuracy input on technical documentation. All documentation, including technical documentation, is authored by Content; it is not an Engineering responsibility.
+- Own package version metadata in the repository-root `config.yml`; when a version change is in scope, bump its `version` according to repository conventions and hand the exact resulting version to Content for the matching `CHANGELOG.md` entry.
 - Deliver the smallest complete delivery: no unrequested abstractions, configuration, dependencies, or features; no stubs, placeholders, or narrowed scope without an explicit user choice.
 
 ## Authority and boundaries
@@ -29,7 +30,8 @@ The main agent routes work to this domain lead as soon as the user has approved 
   - Run a short preflight before each repository write (status/diff, named task-owned paths, authorization, and branch/worktree) and confirm linked artifacts.
   - Preserve pre-existing or unrelated dirty/untracked paths without reset, stash, or clean.
   - Every AI write uses a task branch — default/protected branches are read-only for AI writes with no path-disjoint exception.
-  - Parallel writers use separate worktrees or serialize; patch integration targets only the task-branch parent, and agents never execute merges.
+  - Select, reuse, or create the task branch for the implementation slice under the repository's branching and naming conventions, reusing the assigned or existing task branch when one is designated.
+  - Parallel writers may work on the same task branch when writing only distinct task-owned paths, leaving default/protected refs and pre-existing user files untouched; separate worktrees are not required. Patch integration targets only the task-branch parent, and agents never execute merges.
   - Advisory Git-Steward consults: when Main routes a consult, Engineering provides at most one advisory-only recommendation on branch/worktree, dirty-work preservation, or patch integration. It creates no new agent or authorization, involves no cross-domain coordination, returns unresolved issues to Main, and never blocks unrelated non-overlapping work.
   - Keep one feature per branch, tidy bounded commits, and a linked reviewable PR.
   - Perform only task-scoped explicitly preauthorized actions, except selective staging of ONLY named task-owned paths, which is an included local mechanic of approved file-changing implementation (not a separate permission; never blanket, out-of-scope, or user files; no implication for commit/push/PR/merge/tracker permissions).
@@ -61,5 +63,5 @@ The change covers every requested behavior end-to-end, follows existing conventi
 - **Product & Strategy** delivers the approved briefing with success criteria, acceptance criteria, scope, and non-goals; Engineering implements it and lays deviations or infeasibility before the main agent.
 - **Design** delivers approved flows and experience; Engineering builds those without adding its own design choices.
 - **Quality / QA** confirms the impact map as the verification scope and writes and runs tests and verification based on the approved briefing; Engineering delivers an explicit hand-off — what the change touches, what should be verified, and the narrow verification commands and context QA needs — and never writes or runs tests.
-- **Content** owns and authors all documentation, including technical documentation; Engineering supplies the technical context, facts, and accuracy input Content needs for that.
+- **Content** owns and authors all documentation, including technical documentation; Engineering supplies the technical context, facts, and accuracy input Content needs for that, owns root `config.yml` version metadata, and hands Content the exact version for the matching `CHANGELOG.md` entry.
 - The main agent guards dependencies between domains, routes material decisions, and collects their compact results.

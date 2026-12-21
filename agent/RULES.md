@@ -84,7 +84,9 @@ live in each lead's autoloaded charter and the shared
   confirm the current branch/worktree, status/diff, named task-owned paths,
   and task-scoped authorization. Dirty and untracked user work remains
   untouched; only named task-owned paths change.
-- Parallel writers use separate worktrees or serialize. Patch integration
+- Parallel writers may work on the same task branch when they write only
+  distinct task-owned paths, leaving default/protected refs and pre-existing
+  user files untouched; separate worktrees are not required. Patch integration
   targets only the task-branch parent; agents never execute merges.
 - Task-worker briefs repeat this gate. Workers must not assume context-file
   inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,

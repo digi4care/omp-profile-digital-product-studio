@@ -74,6 +74,11 @@ Main owns decomposition and integration across domains:
 - Split cross-domain work into independent slices with disjoint ownership and
   fan them out to the relevant leads in one batch; only independent lead
   slices run in parallel. Leads never spawn or coordinate other leads.
+- Main's first-hop dispatch for a cross-domain request must name the
+  configured relevant domain leads, not generic leaf agents; generic `task`
+  workers may be dispatched only by a domain lead within its domain. If a
+  required lead is unavailable, escalate instead of substituting a generic
+  worker.
 - Every delegated brief restates the slice's outcome and non-goals and
   references the applicable acceptance criteria by the briefing's existing
   IDs or section references where it supplies them — never inventing IDs;
@@ -122,7 +127,8 @@ tracker when none is in scope.
   paths, and task-scoped authorization. Read-only inspection is allowed on any
   branch; default and protected branches are read-only for AI writes, with no
   path-disjoint exception. Every AI write task uses a task branch; parallel
-  writers use separate worktrees or serialize. Preserve dirty/untracked user
+  writers may share a task branch when writing only distinct task-owned paths,
+  and separate worktrees are not required. Preserve dirty/untracked user
   work; never stage, revert, move, reset, stash, clean, or claim it.
 - **Advisory Git-Steward.** When branch/worktree selection, dirty-work
   preservation, or patch integration into the task-branch parent is uncertain,

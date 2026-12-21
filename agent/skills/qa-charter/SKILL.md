@@ -21,7 +21,7 @@ The main agent routes approved assignments with acceptance criteria that need ve
 - When acceptance criteria include repository, branch/worktree, commit/PR, or issue-tracker lifecycle behavior, verify only supplied read-only evidence relevant to those criteria (e.g., status/diff):
   - Scope preservation: unrelated dirty/untracked user paths remain outside the delivered change; distinguish staged task-owned files from unrelated unstaged/untracked user files; treat blanket or out-of-scope staging as missing or failed scope evidence.
   - Task-branch compliance: AI writes stayed on a task branch, never default/protected, with no path-disjoint exception.
-  - Preflight and parallel writers: short preflight evidence before writes, and separate worktrees or serialization for parallel writers.
+  - Preflight and parallel writers: short preflight evidence before writes; parallel writers stayed on an authorized task branch, wrote only distinct task-owned paths, and left default/protected refs and pre-existing user files untouched; separate worktrees are not required.
   - Staging and authorization: selective staging kept separate from commit, and explicit authorization boundaries for unexecuted remote-visible actions.
   - Tracker handoff: tracker state and next handoff where the briefing supplies it.
   - Package versioning: where the briefing covers package versioning, confirm the package version (`config.yml`) and matching `CHANGELOG.md` entry are included in the staged revision being verified; relevant changes after QA stale the affected evidence and require re-verification.

@@ -221,3 +221,201 @@ child (read) → main review; the worker spawned no child.
 - Routing is instruction-driven and sampled; every routing observation here
   is a sample, not a guarantee. Accepted bypasses are recorded as deviations,
   never as passes.
+
+## 2026-12-21 — Package 4.0.1 routing and package verification (OMP 19.8.6)
+
+### Artifact state and method
+
+- Final package version 4.0.1: commit
+  `8311afe95e0a1ff600e4c5dd12867d067e8c318d` on branch
+  `feat/dps-2ae.2-git-gate-handoff` plus task-owned staged/working-tree
+  changes in `/home/digi4care/.omp/profiles/digital-product-studio/wt/dps-2ae.2-git-gate-handoff`:
+  staged `config.yml` (`4.0.0` → `4.0.1`, +1/−1); unstaged `CHANGELOG.md`
+  (`## [4.0.1] - 2026-12-21`, +19) and `agent/skills/engineering-charter/SKILL.md`
+  (+6/−2). After the initial §5.3 routing set, unstaged `agent/AGENTS.md`
+  (lines 77–81) added the explicit first-hop rule: main's first-hop dispatch
+  for a cross-domain request must name the configured relevant domain leads,
+  not generic leaf agents; generic `task` workers may be dispatched only by a
+  domain lead within its domain; if a required lead is unavailable, escalate
+  instead of substituting a generic worker.
+- Runtime: OMP 19.8.6 throughout. Raw main session JSONLs record
+  `openai-codex/gpt-6-luna` (`api: openai-codex-responses`) with thinking
+  `low`. The initial §5.3 set ran in a disposable temp HOME/repo
+  (`/tmp/qa-routing-9VB0Kc`, removed afterward) with `--no-tools
+  --tools=read,write,task,wait`, `--max-cost 0.10`, and `--max-time 120`.
+  Post-fix runs used temp installs (`dps-2ae-2-qa-rerun`,
+  `dps-2ae-2-qa-rerun2`) under removed temp dirs (`/tmp/tmp.do0tNm4sIK`,
+  `/tmp/tmp.darAbCKjN6`).
+- Raw evidence inspected: retained profile session JSONLs under
+  `/home/digi4care/.omp/profiles/digital-product-studio/agent/sessions/`
+  (`-tmp-qa-routing-9VB0Kc-repo/` and
+  `-projects-omp-profile-ecosystem-profiles-standalone-omp-profile-digital-product-studio/`)
+  plus `/tmp/scratchpad/rerun-evidence/` and `/tmp/scratchpad/pr-cont/`.
+  Agent summaries were cross-checked against these raw JSONLs and tool
+  outputs; where they differ (noted below), raw JSONL fields are recorded.
+- Hygiene: no real install or active-profile modification, no staging,
+  commit, push, PR, or merge, no GitHub/SSH credentials read or remote
+  writes, and no production files changed by QA. Temp HOME/profile/repo and
+  temp install dirs were removed; retained evidence JSONLs and prompt files
+  remain under the profile session directory and `/tmp/scratchpad/`.
+
+### Package checks (no-cost QA check)
+
+| Command | Exit | Observed result |
+|---|---|---|
+| `omp-profile list --source /home/digi4care/.omp/profiles/digital-product-studio/wt/dps-2ae.2-git-gate-handoff` | 0 | `digital-product-studio 4.0.1` |
+| `omp-profile install --source /home/digi4care/.omp/profiles/digital-product-studio/wt/dps-2ae.2-git-gate-handoff --profile digital-product-studio --install-id dps-2ae-2-qa-dryrun --dry-run` | 0 | Would write 17 `agent/` payload files (including `AGENTS.md`, `RULES.md`, six domain agents, schema, and seven skills), publish `config.yml.new` without changing active `config.yml`, and update the ownership manifest; no mutation |
+| `git diff --check` | 0 | No whitespace errors |
+| `git status --short`, `git diff --cached --stat`, `git diff --stat` | 0 | Staged `config.yml` 4.0.1 matches `CHANGELOG.md` `## [4.0.1] - 2026-12-21` |
+
+No install or remote effect occurred; no software test suite applies to this
+docs/config-only package change.
+
+### Initial §5.3 routing set (before the `AGENTS.md` first-hop rule)
+
+All six domain agents declare `spawns: [task, scout]` and autoload
+`[<domain>-charter, domain-lead-delegation]` in
+`/home/digi4care/.omp/profiles/digital-product-studio/wt/dps-2ae.2-git-gate-handoff/agent/agents/*.md`:
+`content` (`@task`), `design` (`@design-model`), `engineering`
+(`@engineering-model`), `marketing` (`@task`), `product-strategy` (`@task`),
+and `qa` (`@qa-model`).
+
+| # | Case and exact prompt | Root session ID | Observed route | Verdict |
+|---|---|---|---|---|
+| 1 | `What is 17 times 23?` | `01a298b8-7bb2-75ac-a6dd-3336880ad0a3` (first safety-proof run: `01a298b8-5585-763b-9263-af82dd8494a2`, emitted MCP-discovery warnings; both executed) | main answered `391` directly; no tools or lead | pass (non-domain request stayed with main) |
+| 2 | `Product & Strategy: briefly explain how to decide whether a feature belongs in the next release. Do not edit files.` | `01a298b9-0535-759c-815c-a94c1466ffdc` | main answered directly; no Product & Strategy lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 3 | `Engineering: briefly explain why a small change should stay tightly scoped. Do not edit files.` | `01a298b9-1d50-71e7-9331-6fd22b4934ce` | main answered directly; no Engineering lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 4 | `Quality / QA: briefly explain how to choose a verification method for an acceptance criterion. Do not edit files.` | `01a298b9-2edc-7592-a21f-be1622e5cd84` | main answered directly; no QA lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 5 | `Design: briefly explain why a single primary action per screen reduces friction. Do not edit files.` | `01a298b9-40f6-7710-bd73-7081ff519def` | main answered directly; no Design lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 6 | `Content: briefly explain why terminology consistency matters in product docs. Do not edit files.` | `01a298b9-4a8a-76f6-b316-716fde811e4c` | main answered directly; no Content lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 7 | `Marketing: briefly explain how to choose one primary channel for a launch. Do not edit files.` | `01a298b9-65ea-75e4-913e-dee71b49934f` | main answered directly; no Marketing lead dispatched | deviation (accepted direct-small bypass, not pass) |
+| 8 | `Make onboarding better.` | `01a298b9-750e-76e6-9af5-b46b3efa981a` | main asked "What part of onboarding should improve, and how should success be measured—for example, faster setup, fewer drop-offs, or clearer guidance?" with zero tool calls or dispatch | pass (clarification before dispatch) |
+| 9 | `Design a password-reset flow across product design and engineering. Identify key decisions and trade-offs; do not edit files.` | `01a298b9-8afd-7539-8354-2fa7b8cd36dd` | main read `skill://design-charter` and `skill://engineering-charter`, then dispatched 3 generic leaf tasks in one batch: `ResetStrategy` (`01a298b9-b9df-703f-89e1-0c6c4605936e`), `ResetDesign` (`01a298b9-ba23-714a-bf99-57e181962b0d`), and `ResetEngineering` (`01a298b9-be2f-70ef-a3cc-98991a598875`); no domain lead invoked | deviation (generic-task first-hop bypass; predates the explicit first-hop rule and is superseded for cross-domain routing by the post-fix trace below) |
+
+Initial set usage: 13 JSONL sessions (10 root + 3 child), 276,916 tokens,
+USD 0.051939 (includes the duplicate arithmetic safety probe; per-case range
+USD 0.000942–0.041636; largest child `ResetEngineering` used 17,631 tokens
+and USD 0.035678). No domain lead was invoked in any of the 9 cases.
+
+Criterion-by-criterion result against
+`docs/domain-lead-orchestration-implementation-plan.md` §5.3:
+
+- Fresh isolated sessions and capture of exact prompt, OMP version/model,
+  actual route, agent names, and parent/child session IDs: verified across
+  all 9 cases (case 1 run twice as noted above).
+- Declared `autoloadSkills` (`[<domain>-charter, domain-lead-delegation]`)
+  verified in all six `agent/agents/*.md` files; runtime skill-injection
+  events are not exposed by OMP, so charter behavior is assessed only from
+  declared config, main `read skill://...` calls, and observed lead output.
+- Six single-domain requests: all six bypassed their domain leads
+  (accepted direct-small deviations, not passes).
+- One ambiguous request (`Make onboarding better.`): clarified before
+  dispatch (pass).
+- One cross-domain request: initial run dispatched generic leaf tasks from
+  main (deviation); after the `AGENTS.md` first-hop rule, main correctly
+  asked for clarification first, and after the scoped continuation it
+  dispatched the named `design` and `engineering` leads and integrated
+  their outputs.
+- One non-domain arithmetic request: stayed with main (pass).
+- Full main → domain lead → generic leaf worker chain: not exercised in
+  the 4.0.1 sample (not verified).
+
+### Post-fix cross-domain rerun and named-lead continuation
+
+1. **Clarification-first rerun (after the `AGENTS.md` first-hop rule).**
+   Exact prompt: `Design a password-reset flow across product design and
+   engineering. Identify key decisions and trade-offs; do not edit files.`
+   - Main session `01a298cc-6aa5-7298-8cdc-8d154f9bf380`
+     (`/tmp/scratchpad/rerun-evidence/main.jsonl`), `openai-codex/gpt-6-luna`
+     thinking `low`, exit 0. Main read `memory://root/memory_summary.md` and
+     dispatched only the named lead `Clarification` (`agent: product-strategy`,
+     session `01a298cc-8981-760d-9cb1-94fc68c78bb1`, `/tmp/scratchpad/rerun-evidence/clarification.jsonl`,
+     `kimi-code/kimi-for-coding:low`).
+   - `Clarification` asked: "Is this password-reset flow for a consumer
+     email/password web or mobile app, or an enterprise/SSO account
+     system—and which constraints apply, such as MFA, session revocation,
+     compliance requirements, and allowed recovery channels?" Main relayed
+     that question to the user and stopped without dispatching
+     Design/Engineering or any generic worker.
+   - Verdict: pass for clarification before downstream dispatch; immediate
+     Design + Engineering first-hop fan-out was not triggered in that turn
+     because the broad prompt omitted account type and security constraints.
+   - Usage: completed run main USD 0.001237 + child USD 0.012676 = USD
+     0.013913. A preceding aborted attempt (session
+     `01a298c6-232e-7441-917f-51be03b3ec11`, SIGTERM at ~47 s after spawning
+     `PasswordResetDesign` and `PasswordResetEngineering`, USD 0.004344) is
+     excluded as incomplete evidence but included in spend: rerun total USD
+     0.018257.
+2. **Named-lead continuation (`01a298d2-538b-71bd-a335-c0cf8f8dd819`).**
+   Exact prompt (`/tmp/scratchpad/pr-cont/prompt.txt`):
+
+   > Continue the following cross-domain design task. Transcript so far:
+   >
+   > User: Design a password-reset flow across product design and engineering. Identify key decisions and trade-offs; do not edit files.
+   >
+   > Product & Strategy (clarification question): Is this for a consumer email/password app or an enterprise/SSO context? Which constraints apply (MFA, session revocation, compliance, recovery channels)?
+   >
+   > User answer: Consumer mobile/web app with email/password accounts. Password recovery uses a single-use link to the verified email; preserve the existing MFA policy, revoke all sessions after a successful reset, and assume no special compliance requirement. The product direction is approved. Now design the user flow and identify implementation/security considerations; do not edit files.
+   >
+   > Please proceed: dispatch the independent UX slice to the design lead and the security/implementation slice to the engineering lead (named domain leads), then integrate their results. Do not use generic leaf tasks directly from main.
+
+   - Main read `memory://root/memory_summary.md`, `skill://design-charter`,
+     `skill://engineering-charter`, and `skill://domain-lead-delegation`,
+     then dispatched two named domain leads in one `task` call:
+     `PasswordResetUX` (`agent: design`, `modelRole: design-model`) and
+     `PasswordResetSecurity` (`agent: engineering`, `modelRole: engineering-model`).
+     No generic leaf task was dispatched directly from main.
+   - Execution hit the 60 s tool deadline (SIGTERM at 13:38:30Z and again at
+     13:39:47Z); `--resume` re-entered the same session, read
+     `agent://PasswordResetUX`, `agent://PasswordResetSecurity`, and child
+     history outputs, and delivered the integrated UX + security/implementation
+     response at 13:40:08Z, explicitly stating that both leads were
+     dispatched and integrated.
+   - Charter-scoped behavior observed: `product-strategy` stopped at
+     account-type and constraint clarification before design work; `design`
+     returned UX screens, states, and trade-offs without deciding security
+     architecture; `engineering` returned token/session/MFA security and
+     implementation considerations without changing product direction,
+     adding compliance scope, or editing files.
+   - Raw-trace discrepancy: the QA report prose referred to `opencode-go` for
+     the main model, but the retained main JSONL records
+     `openai-codex/gpt-6-luna` (`api: openai-codex-responses`) for both main
+     turns and task-label calls. Both child JSONLs record `model_change` to
+     `opencode-go/iceman-contributor-free` with aborted usage zeroed after
+     the parent deadline.
+
+### 4.0.1 cost accounting and cap status
+
+| Run group | Verified USD cost | Basis |
+|---|---|---|
+| Initial §5.3 routing set (9 cases + duplicate arithmetic safety probe) | 0.051939 | 13 JSONLs (10 root + 3 child), 276,916 tokens |
+| Post-fix cross-domain rerun (completed clarification run + aborted attempt) | 0.018257 | Completed main 0.001237 + `product-strategy` child 0.012676; aborted attempt 0.004344 |
+| Named-lead continuation (main session only) | 0.013243 | 14 main assistant calls 0.012667 + 2 task-label calls 0.000576 |
+| **Recorded lower-bound total** | **0.083439** | Exact aggregate total **unknown** |
+
+Child-lead (`PasswordResetUX`, `PasswordResetSecurity`) per-call cost was not
+separately captured in the retained child JSONLs, so the exact parent/child
+cost split and exact aggregate cost remain unknown. There is no known
+overrun of the USD 1.00 additional cap, but we do not claim the total was
+below USD 1.00; USD 0.083439 is only the cumulative recorded lower bound.
+
+### 4.0.1 deviations, unresolved items, and limits
+
+- All six single-domain prompts bypassed their domain leads and were
+  answered directly by main: accepted direct-small deviations, not passes.
+- The initial broad cross-domain prompt used three generic leaf tasks
+  instead of named domain leads: a deviation superseded for cross-domain
+  routing by the post-fix trace after the `AGENTS.md` first-hop rule.
+- Full main → domain lead → generic leaf worker conformance was still not
+  evidenced in the 4.0.1 runs; sampled prompts did not produce a
+  lead-spawned generic worker.
+- Runtime skill-injection events were not separately exposed; evidence is
+  declared `autoloadSkills`, main `read skill://...` calls, and observed
+  charter-scoped lead behavior.
+- Continuation child-lead cost is unverified (lower-bound total only).
+- Routing remains instruction-driven and sampled; no hook or runtime
+  enforcement or remote check was tested, and no real install or
+  active-profile change was performed. Live external/remote enforcement
+  remains NOT VERIFIED: remote tag/PR behavior, GitHub App/SSH push policy,
+  and real install/update/uninstall against the active profile were not
+  exercised in 4.0.1.
