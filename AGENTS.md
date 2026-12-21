@@ -4,26 +4,26 @@
 
 ## Beads Workflow Integration
 
-This project uses [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`/`bd`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
+This project uses [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
 
 ### Essential Commands
 
 ```bash
 # View ready issues (open, unblocked, not deferred)
-br ready              # or: bd ready
+br ready
 
 # List and search
 br list --status=open # All open issues
 br show <id>          # Full issue details with dependencies
 br search "keyword"   # Full-text search
 
-# Create and update
+# Create and update (mutations require task-scoped authorization)
 br create --title="..." --description="..." --type=task --priority=2
 br update <id> --status=in_progress
-br close <id> --reason="Completed"
-br close <id1> <id2>  # Close multiple issues at once
+br close <id> --reason="Completed"  # Only when closing is authorized
+br close <id1> <id2>                # Close multiple issues when authorized
 
-# Sync with git
+# Sync with git (sync requires task-scoped authorization; only when an export is intended)
 br sync --flush-only  # Export DB to JSONL
 br sync --status      # Check sync status
 ```
@@ -33,8 +33,8 @@ br sync --status      # Check sync status
 1. **Start**: Run `br ready` to find actionable work
 2. **Claim**: Use `br update <id> --status=in_progress`
 3. **Work**: Implement the task
-4. **Complete**: Use `br close <id>`
-5. **Sync**: Always run `br sync --flush-only` at session end
+4. **Complete**: Use `br close <id>` only when closing the issue is authorized for the task
+5. **Sync**: Run `br sync --flush-only` only when an authorized JSONL export is intended
 
 ### Key Concepts
 
@@ -45,15 +45,15 @@ br sync --status      # Check sync status
 
 ### Session Protocol
 
-Before ending a session, check `git status`. Run `br sync --flush-only` only as an explicit Beads export step when authorized. Git staging (`git add`), committing, pushing, and opening a PR require explicit task-scoped authorization and must follow the Git Policy below.
+Before ending a session, check `git status`. Tracker mutations — including `br create`, `br update`, `br close`, and `br sync --flush-only` — require explicit task-scoped authorization; run `br sync --flush-only` only when an authorized Beads export is intended. Git staging (`git add`), committing, pushing, and opening a PR require explicit task-scoped authorization and must follow the Git Policy below.
 
 ### Best Practices
 
 - Check `br ready` at session start to find available work
-- Update status as you work (in_progress → closed)
-- Create new issues with `br create` when you discover tasks
+- Update status as you work (in_progress → closed) within task-scoped authorization
+- Create new issues with `br create` when you discover tasks and creation is authorized
 - Use descriptive titles and set appropriate priority/type
-- Always sync before ending session
+- Sync before ending a session only when an authorized export is intended
 
 <!-- end-br-agent-instructions -->
 
@@ -63,15 +63,15 @@ Before ending a session, check `git status`. Run `br sync --flush-only` only as 
 
 ## Beads Workflow Integration
 
-This project uses a Beads tracker—either the Go `bd` CLI or the Rust `br` CLI—for issue tracking, plus [beads_viewer](https://github.com/Dicklesworthstone/beads_viewer) (`bv`) for graph-aware triage. Issues are stored in `.beads/`. `bv` auto-discovers supported JSONL exports, including `.beads/issues.jsonl` and legacy `.beads/beads.jsonl`.
+This project uses the Rust `br` CLI ([beads_rust](https://github.com/Dicklesworthstone/beads_rust)) for issue tracking, plus [beads_viewer](https://github.com/Dicklesworthstone/beads_viewer) (`bv`) for graph-aware triage. Issues are stored in `.beads/`. `bv` auto-discovers supported JSONL exports, including `.beads/issues.jsonl` and legacy `.beads/beads.jsonl`.
 
-**Choose the tracker CLI from this repository's instructions and configuration.** Use `bd` commands in a Go Beads workspace and `br` commands in a beads_rust workspace. Do not run both trackers against the same workspace or infer the tracker solely from the JSONL filename.
+**Use the Rust `br` CLI for this repository.** Do not substitute another Beads CLI or infer the tracker solely from the JSONL filename.
 
 ### Using bv as an AI sidecar
 
 bv is a graph-aware triage engine for Beads projects. Instead of parsing .beads/issues.jsonl / .beads/beads.jsonl directly or hallucinating graph traversal, use robot flags for deterministic, dependency-aware outputs with precomputed metrics (PageRank, betweenness, critical path, cycles, HITS, eigenvector, k-core).
 
-**Scope boundary:** bv handles *what to work on* (triage, priority, planning). The selected tracker CLI (`bd` or `br`) handles creating, claiming, modifying, and closing beads.
+**Scope boundary:** bv handles *what to work on* (triage, priority, planning). The tracker CLI (`br`) handles creating, claiming, modifying, and closing beads.
 
 **CRITICAL: Use ONLY --robot-* flags. Bare bv launches an interactive TUI that blocks your session.**
 
@@ -129,7 +129,7 @@ bv --recipe high-impact --robot-triage       # Pre-filter: top PageRank scores
 
 ### Tracker Commands for Issue Management
 
-Use exactly one command family, matching the tracker configured for the repository.
+Use the Rust `br` command family for this repository. Tracker mutations — including `br create`, `br update`, `br close`, and `br sync --flush-only` — require explicit task-scoped authorization; run `br sync --flush-only` only when an authorized JSONL export is intended.
 
 #### Rust beads_rust (`br`)
 
@@ -149,33 +149,21 @@ br close <id1> <id2> --reason="Completed" --json
 br sync --flush-only                  # Export DB to JSONL after Beads mutations
 ```
 
-#### Go Beads (`bd`)
-
-```bash
-bd ready --json                       # Show issues ready to work
-bd show <id> --json                   # Full issue details
-bd create "..." -t task -p 2 --json
-bd update <id> --claim --json         # Atomically claim work
-bd close <id> --json
-bd dep add <issue> <depends-on>
-bd export -o .beads/issues.jsonl        # Refresh the compatibility export read by bv
-```
-
 ### Workflow Pattern
 
 1. **Triage**: Run `bv --robot-triage` to find the highest-impact actionable work
-2. **Verify**: Check the selected tracker's `show`/`ready` output before claiming
-3. **Claim**: Use `br update <id> --claim --json` or `bd update <id> --claim --json`
+2. **Verify**: Check `br show`/`br ready` output before claiming
+3. **Claim**: Use `br update <id> --claim --json` when claiming is authorized for the task
 4. **Work**: Implement the task
-5. **Complete**: Use the selected tracker's `close` command
-6. **Refresh for bv**: Run `br sync --flush-only` or the `bd export` command above so the JSONL export is current
+5. **Complete**: Use `br close <id> --reason="Completed" --json` only when closing the issue is authorized for the task
+6. **Refresh for bv**: Run `br sync --flush-only` only when an authorized export is intended, so the JSONL export is current
 
 ### Key Concepts
 
-- **Dependencies**: Issues can block other issues. `br ready --json` and `bd ready --json` show unblocked work.
+- **Dependencies**: Issues can block other issues. `br ready --json` shows unblocked work.
 - **Priority**: P0=critical, P1=high, P2=medium, P3=low, P4=backlog (use numbers 0-4, not words)
 - **Types**: task, bug, feature, epic, chore, docs, question
-- **Blocking**: Use `br dep add <issue> <depends-on>` or `bd dep add <issue> <depends-on>` to add dependencies
+- **Blocking**: Use `br dep add <issue> <depends-on>` to add dependencies
 
 ### Git Policy
 
