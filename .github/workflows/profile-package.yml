@@ -1,0 +1,36 @@
+# Validate the profile package on every pull request so the check can serve
+# as a required branch-protection check. Delegates to the installer's
+# reusable workflow, which checks out the installer CLI and runs
+# `omp-profile list --source .` (asserting the listed name, version, and
+# description against config.yml) and
+# `omp-profile install --profile digital-product-studio --source . --dry-run
+# --agent-dir "$RUNNER_TEMP/agent"` against this repository root. The dry-run
+# target lives under the runner's ephemeral temp dir, so nothing persists,
+# and no Rust tests or real installs run.
+name: Profile package validation
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    permissions:
+      contents: read
+    # External standalone profile repo: keep the defaults so the package
+    # root is "." and validation always runs against the latest installer
+    # main.
+    uses: digi4care/omp-profile-installer/.github/workflows/profile-package.yml@main
+
+  work-mode-guard-test:
+    permissions:
+      contents: read
+    # Focused check for the work-mode guard extension: runs only its Bun
+    # test file. No Rust tests, no profile installation.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun test tests/work-mode-guard.test.ts

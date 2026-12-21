@@ -18,10 +18,11 @@ Installing it adds a top-level routing context for the main session
 (`agent/AGENTS.md`), shared cross-agent constraints (`agent/RULES.md`), a
 main-session communication style (`agent/PERSONALITY.md`), six domain-lead
 agent definitions backed by charter skills and one shared
-delegation skill (`agent/agents/`, `agent/skills/`), and an OMP configuration
+delegation skill (`agent/agents/`, `agent/skills/`), an OMP configuration
 overlay for eager task-delegation and parallel-delegation guidance (not
 automatic routing), bounded delegation depth, and advisors off by default
-(`agent/config.yml`).
+(`agent/config.yml`), and an opt-in `/work` write-scope extension
+(`agent/extensions/work-mode-guard.ts`).
 
 ## Roles
 
@@ -138,6 +139,44 @@ These boundaries are defined in `agent/AGENTS.md`, `agent/RULES.md`, and the
 domain agent definitions in `agent/agents/`. They are prompt-level
 instructions; OMP does not enforce them technically.
 
+## Scoped work mode (`/work`)
+
+The profile ships a work-mode extension (`agent/extensions/work-mode-guard.ts`)
+registered through a package-relative `extensions:` entry in
+`agent/config.yml` (`- ./extensions/work-mode-guard.ts`), which the installer
+resolves to the installed profile path. If an update preserves a user-edited
+`agent/config.yml`, merge that `extensions:` entry to activate the extension.
+
+Work mode is opt-in: a prompt without an exact leading `/work` token keeps
+normal OMP behavior. Start a prompt with either form:
+
+```text
+/work paths=<comma-separated workspace-relative file paths> <task>
+/work <task>
+```
+
+- With `paths=`, local `edit`/`write` calls in that one admitted turn are
+  limited to exactly the listed files. Scope entries and targets are checked
+  by canonical path (resolving final and parent symlinks); targets outside
+  the workspace or declared scope, or dangling/unresolvable paths, are
+  blocked.
+- A bare `/work <task>` enables work mode with no file-write scope: `edit`
+  and `write` calls are blocked for that turn, while `bash` stays subject to
+  normal OMP approvals.
+- Malformed invocations — an empty or malformed `paths=` list, or a missing
+  task — are rejected at submission and never run as unscoped prompts.
+- Scope binds when the prompt is admitted to run, not when it is submitted:
+  a queued `/work` prompt cannot alter a running turn's scope. Delegated
+  `task` workers inherit the same scope through process-issued one-use
+  nonces and cannot broaden it; forged or spent nonces grant nothing, and
+  a turn's scope does not persist into later ordinary turns.
+
+The extension confines local file writes only. `bash`, `ast_edit`, GitHub/MCP
+tools, and other external tools are not path-confined by it; they remain
+governed by OMP approvals and the profile's external-action rules. Work mode
+is a write-scope guard, not a sandbox, and it does not enforce branch policy
+or remote operations.
+
 ## Installation
 
 **Prerequisites:** the `omp-profile` CLI and a current OMP runtime.
@@ -231,6 +270,10 @@ the exact version an update installs.
   (`agent/config.yml`).
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.
+- The `/work` extension is an opt-in local file-write guard only; prompts
+  without `/work` keep normal OMP behavior. It does not path-confine `bash`,
+  GitHub/MCP, or other external tools, replace approvals, or enforce
+  branch/remote policy (`agent/extensions/work-mode-guard.ts`).
 
 ## Source of truth
 
@@ -239,9 +282,10 @@ the exact version an update installs.
 | [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
 | [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
-| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty, approval tiers, done-means-evidenced |
+| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty, approval tiers, opt-in `/work` write scope, done-means-evidenced |
 | [`agent/PERSONALITY.md`](agent/PERSONALITY.md) | Main-session communication style: concise, accessible voice and calibrated two-way understanding checks (style only; not worker-facing rules) |
-| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: empty `extensions` declaration, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: `extensions` registration of the `/work` write-scope guard, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
+| [`agent/extensions/work-mode-guard.ts`](agent/extensions/work-mode-guard.ts) | Opt-in `/work` per-turn `edit`/`write` path-scope guard for the admitted turn and delegated `task` children |
 | [`agent/profile-config.schema.json`](agent/profile-config.schema.json) | Narrow JSON Schema editor aid for `extensions` in `agent/config.yml` (not a full OMP config schema) |
 | [`agent/agents/`](agent/agents/) | Six domain-lead definitions and their boundaries |
 | [`agent/skills/`](agent/skills/) | Domain charter skills plus the shared `domain-lead-delegation` protocol loaded by the agent definitions |
@@ -250,8 +294,9 @@ the exact version an update installs.
 ## Docs
 
 `docs/` contains local copies of the [package specification](docs/PROFILE-PACKAGE-SPEC.md)
-and [README template](docs/PROFILE-README-TEMPLATE.md) for maintainers. The
-canonical versions live in the
+and [README template](docs/PROFILE-README-TEMPLATE.md) for maintainers, plus
+the [release checklist](docs/RELEASE-CHECKLIST.md) for publishing a new
+package version. The canonical versions live in the
 [installer repository](https://github.com/digi4care/omp-profile-installer/tree/main/omp-profile-example/docs).
 The executed orchestration verification results are recorded in
 [domain-lead-orchestration-verification-results.md](docs/domain-lead-orchestration-verification-results.md).

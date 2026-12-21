@@ -73,6 +73,21 @@ live in each lead's autoloaded charter and the shared
   always need separate user approval, even when the surrounding mechanics
   were preauthorized.
 
+## Work mode
+
+The profile ships a `work-mode-guard` extension (`agent/extensions/work-mode-guard.ts`, registered via `extensions:` in `agent/config.yml`) that can gate local file writes for a single user turn. Work mode is opt-in:
+
+- **Default: ordinary prompts are unchanged.** A user turn that does not start with the exact leading token `/work` follows normal OMP permissions and approvals for `edit`/`write`/`bash`; the extension adds no restrictions and binds no scope.
+- **Scoped writes (opt-in):** `/work paths=<comma-separated workspace-relative file paths> <task>` limits local `edit`/`write` calls in that one admitted turn to exactly the listed files. Scope entries must be plain relative file paths inside the workspace — no whitespace, commas, absolute paths, `~`, URI schemes, or trailing slashes.
+- **Bare work mode:** `/work <task>` (no `paths=` list) is valid: it enables work mode with an empty write scope, so `edit`/`write` calls are blocked for that turn while `bash` remains subject to normal OMP approvals.
+- **Malformed invocations fail closed:** an empty or malformed `paths=` list, a path outside the workspace, or a missing task is rejected at submission and never runs as an unscoped prompt.
+- **Canonical path validation:** scope entries and write targets are checked by canonical path, resolving final and parent symlinks; missing targets resolve at their deepest existing ancestor. Targets outside the workspace or declared scope, and dangling or unresolvable targets, are blocked. Accepted calls are rewritten to the canonical destination that passed the check. Hashline `edit` headers and rename/move targets are checked the same way; `apply_patch`/sloppy/magic edit payloads whose targets cannot be rewritten are refused.
+- **Admission-time binding:** a turn's scope binds when its prompt is admitted to run, not when it is submitted. A `/work` prompt queued behind a running turn cannot steer into or revoke that turn's scope; the running turn keeps its policy until its tool work finishes, and the queued prompt binds its own policy when admitted. Any admitted prompt without a valid grant or child nonce starts an ordinary unscoped turn, so scope never persists into later turns.
+- **Child-scope inheritance:** when an authorized turn delegates via `task`, the extension stamps a random process-issued nonce into each delegated prompt. Child sessions bind the identical normalized scope and cannot broaden it. Marker lines in user or model text grant nothing: only nonces issued by this process bind scope, unknown or spent nonces bind nothing, and marker lines are stripped from delegated prompts.
+- **One-use grant nonces:** `/work` queues its grant under a one-use nonce carried by the follow-up prompt. Only that prompt's admission consumes the grant (within 10 minutes); admission retries of the same prompt before its first turn starts re-bind the same scope, and the first `turn_start` spends the nonce. Replaying it in a later prompt cannot re-authorize the old scope; unknown, forged, or expired grant nonces run without work scope and show a warning.
+
+This extension is an additional write-scope gate, not a sandbox. `bash`, `ast_edit`, GitHub/MCP tools, and other external tools are not path-confined by it; in an authorized turn they remain subject to existing OMP approvals and the profile's authorization rules, including the remote-visible VCS/tracker boundaries above. The extension does not weaken approvals, enforce branch policy or remote operations, or enable yolo.
+
 ## Done means evidenced
 
 Nothing is "done", "working", or "safe" without executed, passing evidence in
