@@ -126,9 +126,15 @@ tracker when none is in scope.
   repository write: inspect branch/worktree, status/diff, named task-owned
   paths, and task-scoped authorization. Read-only inspection is allowed on any
   branch; default and protected branches are read-only for AI writes, with no
-  path-disjoint exception. Every AI write task uses a task branch; parallel
+  path-disjoint exception. Protected means the default branch, branches under
+  user or remote protection rules, and branches the user designates; when
+  protection status is unknown or unobservable, treat the branch as protected
+  and confirm the task branch with the user first — no agent-side check proves
+  a branch is writable. Every AI write task uses a task branch; parallel
   writers may share a task branch when writing only distinct task-owned paths,
-  and separate worktrees are not required. Preserve dirty/untracked user
+  but a shared checkout has a single staging index, so concurrent writers
+  either work in separate worktrees or serialize all staging and committing
+  through a single integrator. Preserve dirty/untracked user
   work; never stage, revert, move, reset, stash, clean, or claim it.
 - **Advisory Git-Steward.** When branch/worktree selection, dirty-work
   preservation, or patch integration into the task-branch parent is uncertain,

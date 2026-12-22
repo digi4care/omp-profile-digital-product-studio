@@ -80,15 +80,27 @@ live in each lead's autoloaded charter and the shared
   repository write (editing, creating, or deleting repository files,
   staging, or committing) requires a task branch: default and protected
   branches are read-only for AI writes, with no path-disjoint write
-  exception.
+  exception. Protected branches are the repository's default branch (e.g.
+  `main`/`master`), any branch the user or repository host has declared
+  protected (for example through remote rules such as required reviews or
+  push restrictions), and any branch the user designates as protected for a
+  task. Protection status is a property of the remote/host configuration
+  that agents often cannot observe: when a branch's protection status is
+  unknown or unobservable, treat the branch as protected — do not write to
+  it, and confirm the task branch with the user or the main session first.
+  No agent-side check proves a branch is unprotected; absence of a local
+  protection signal is never evidence that a branch is writable.
 - Run a short, task-specific preflight before each repository write:
   confirm the current branch/worktree, status/diff, named task-owned paths,
   and task-scoped authorization. Dirty and untracked user work remains
   untouched; only named task-owned paths change.
 - Parallel writers may work on the same task branch when they write only
   distinct task-owned paths, leaving default/protected refs and pre-existing
-  user files untouched; separate worktrees are not required. Patch integration
-  targets only the task-branch parent; agents never execute merges.
+  user files untouched. A shared checkout has a single staging index, so
+  writers sharing one checkout must not stage or commit concurrently: give
+  each concurrent writer its own worktree, or serialize all staging and
+  committing through a single integrator. Patch integration targets only the
+  task-branch parent; agents never execute merges.
 - Task-worker briefs repeat this gate. Workers must not assume context-file
   inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,
   branch/worktree, or authorization context is missing or uncertain, pause

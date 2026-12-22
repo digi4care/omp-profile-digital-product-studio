@@ -146,7 +146,11 @@ advisors are off after an update unless the effective config confirms it.
 
 - Read-only repository inspection is allowed on any branch. Every AI
   repository write requires a task branch: default and protected branches are
-  read-only for AI writes, with no path-disjoint write exception.
+  read-only for AI writes, with no path-disjoint write exception. Protected
+  means the default branch, branches under user or remote protection rules,
+  and branches the user designates; when protection status is unknown or
+  unobservable, treat the branch as protected and confirm the task branch
+  first — no agent-side check proves a branch is writable.
 - A short preflight runs before each repository write: branch/worktree,
   status/diff, named task-owned paths, and task-scoped authorization. Dirty
   and untracked user work stays untouched; selective staging, QA verification,
@@ -156,10 +160,12 @@ advisors are off after an update unless the effective config confirms it.
   context is missing.
 - Parallel writers may work on the same task branch when writing only
   distinct task-owned paths, leaving default/protected refs and pre-existing
-  user files untouched; separate worktrees are not required. Patch integration
+  user files untouched. A shared checkout has a single staging index, so
+  writers sharing one checkout either work in separate worktrees or serialize
+  all staging and committing through a single integrator. Patch integration
   targets only the task-branch parent, and agents never merge. The package
-  version (`config.yml`) and matching `CHANGELOG.md` entry are included in the
-  staged revision QA verifies; relevant changes after QA require
+  version (`config.yml`) and matching `CHANGELOG.md` entry are included in
+  the staged revision QA verifies; relevant changes after QA require
   re-verification.
 - Status and recovery distinguish worktree, staging, commit, push, PR, and
   merge, with stop-and-preserve on uncertainty. AI review is not human GitHub
@@ -260,8 +266,10 @@ the exact version an update installs.
   applying the overlay on another machine.
 - OMP task isolation (`task.isolation` in `agent/config.yml`) applies only
   when an assignment explicitly requests isolated work; the mandatory
-  task-branch rule and distinct-path rule for parallel writers are
-  prompt-level workflow rules, not automatic worktree creation.
+  task-branch rule and the parallel-writer rule (distinct task-owned paths
+  plus separate worktrees or serialized staging/commit by one integrator)
+  are prompt-level workflow rules, not automatic worktree creation or index
+  locking.
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.
 

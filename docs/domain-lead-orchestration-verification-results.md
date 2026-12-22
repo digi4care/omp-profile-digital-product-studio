@@ -224,9 +224,30 @@ child (read) → main review; the worker spawned no child.
 
 ## 2026-12-21 — Package 4.0.1 routing and package verification (OMP 19.8.6)
 
+### Final-revision reconciliation (2026-12-22)
+
+The artifact snapshot below describes the intermediate state observed during
+the 2026-12-21 runs: the package was then numbered 4.0.1, `config.yml` was
+staged, and `CHANGELOG.md`, `agent/skills/engineering-charter/SKILL.md`, and
+`agent/AGENTS.md` were unstaged. Those intermediate 4.0.1 changes were
+committed in follow-up commits after `8311afe95e0a1ff600e4c5dd12867d067e8c318d`;
+the branch tip `ab83984ccd25f52f57f4d6fa4b350e43329dce09` is the committed
+historical snapshot of the 4.0.1-numbered package — it is not the final PR
+#11 revision. The package was renumbered 4.0.1 → 3.5.0 to match the approved
+release order (PR #11 = 3.5.0, then PR #14 = 3.6.0; main remains 3.4.0);
+that renumbering (`config.yml` 3.5.0, the matching `CHANGELOG.md` 3.5.0
+entry, and the accompanying policy/evidence corrections) is staged but
+uncommitted, pending QA and the final authorized commit. Version- and
+package-check results quoted below were observed against the historical 4.0.1
+snapshot at run time and remain exact only as historical observations; they
+do not verify the 3.5.0 candidate. QA must re-verify the staged revision —
+`config.yml` 3.5.0 against the matching 3.5.0 changelog entry — and rerun
+the package list/dry-run checks against it.
+
 ### Artifact state and method
 
-- Final package version 4.0.1: commit
+- Package version at run time (4.0.1, historical — see the reconciliation
+  note above): commit
   `8311afe95e0a1ff600e4c5dd12867d067e8c318d` on branch
   `feat/dps-2ae.2-git-gate-handoff` plus task-owned staged/working-tree
   changes in `/home/digi4care/.omp/profiles/digital-product-studio/wt/dps-2ae.2-git-gate-handoff`:
@@ -312,11 +333,13 @@ Criterion-by-criterion result against
 - One ambiguous request (`Make onboarding better.`): clarified before
   dispatch (pass).
 - One cross-domain request: initial run dispatched generic leaf tasks from
-  main (deviation); after the `AGENTS.md` first-hop rule, main correctly
-  asked for clarification first, and after the explicitly instructed scoped
-  continuation it dispatched the named `design` and `engineering` leads and
-  integrated their outputs (successful final handoff observed; unprompted
-  first-hop rule behavior remains unverified).
+  main (deviation); after the `AGENTS.md` first-hop rule, main asked for
+  clarification before downstream dispatch (observed), and the explicitly
+  instructed scoped continuation dispatched the named `design` and
+  `engineering` leads and integrated their outputs — named-lead handoff
+  observed under explicit instruction only. Unprompted first-hop routing is
+  NOT VERIFIED: no exact unprompted cross-domain trace supports it, and this
+  record claims no passing live test of it.
 - One non-domain arithmetic request: stayed with main (pass).
 - Full main → domain lead → generic leaf worker chain: not exercised in
   the 4.0.1 sample (not verified).
