@@ -22,13 +22,13 @@
  *   turn keeps its policy until its tool work is done, and the queued
  *   prompt binds its own policy when it starts. Only the prompt carrying
  *   the grant nonce consumes the grant — an ordinary prompt with identical
- *   task text never does. Every admitted prompt without a valid grant or
- *   child nonce starts an ordinary (ungated) turn, clearing any previous
- *   scope regardless of idle state. A bound grant or child nonce stays
- *   rebindable only until its prompt's first `turn_start` (OMP retries
- *   `before_agent_start` for the same prompt before the provider starts);
- *   afterwards the nonce is spent, so a marker line copied into a later
- *   prompt binds nothing.
+ *   task text never does. Every admitted genuine-turn-boundary prompt
+ *   without a valid grant or child nonce starts an ordinary (ungated) turn,
+ *   clearing any previous scope; mid-run steering batches preserve the
+ *   active scope. A bound grant or child nonce stays rebindable only until
+ *   its prompt's first `turn_start` (OMP retries `before_agent_start` for
+ *   the same prompt before the provider starts); afterwards the nonce is
+ *   spent, so a marker line copied into a later prompt binds nothing.
  * - Symlink-safe exact scope: scope entries and tool targets are
  *   canonicalized through their final and parent symlinks (missing targets
  *   resolve at their deepest existing ancestor). Targets that resolve
@@ -86,6 +86,8 @@ const ISSUED_MAX = 256;
 interface WorkModeState {
 	/** Canonical absolute file paths `edit`/`write` may touch. Empty = no writes. */
 	scope: string[];
+	/** When set, the admitted /work prompt was rejected and must not run as an unrestricted fallback. */
+	blockedReason?: "multi-grant";
 }
 
 /** Per-session bound state, keyed by session id. Absent = ordinary turn. */
@@ -130,6 +132,21 @@ const rebindable = new Map<string, { grant?: string; marker?: string }>();
  * `rebindable`), so a copied marker cannot authorize a later prompt.
  */
 const issuedScopes = new Map<string, WorkModeState>();
+
+/**
+ * OMP 19.8.6 admission discriminator state (session-scoped). A real host
+ * admission can emit `before_agent_start` while the session is already
+ * streaming (`ctx.isIdle()` false, because prompt preparation starts after
+ * in-flight begins), so idle state cannot distinguish a genuine admission
+ * from mid-run steering. Instead: `turn_start`/`turn_end` bracket an active
+ * turn, and `agent_start`/`agent_end` bracket an active agent run. A prompt
+ * with no grant/marker admitted while either is active is a mid-run steering
+ * or follow-up batch and must preserve scope; otherwise it is a genuine turn
+ * boundary and clears scope. A prompt that carries a valid grant/marker is a
+ * genuine admission and binds regardless of run/turn state.
+ */
+const turnActive = new Set<string>();
+const agentRunActive = new Set<string>();
 
 /** Canonical workspace roots, keyed by the session cwd they were resolved from. */
 const workspaceRoots = new Map<string, string>();
@@ -254,10 +271,20 @@ function containsMarker(input: Record<string, unknown>): boolean {
 	const candidates: string[] = [];
 	if (typeof input.context === "string") candidates.push(input.context);
 	if (typeof input.task === "string") candidates.push(input.task);
+	if (Array.isArray(input.steps)) {
+		for (const step of input.steps) {
+			if (typeof step === "string") candidates.push(step);
+		}
+	}
 	if (Array.isArray(input.tasks)) {
 		for (const item of input.tasks) {
-			if (item && typeof item === "object" && typeof (item as Record<string, unknown>).task === "string") {
-				candidates.push((item as Record<string, unknown>).task as string);
+			if (!item || typeof item !== "object") continue;
+			const record = item as Record<string, unknown>;
+			if (typeof record.task === "string") candidates.push(record.task);
+			if (Array.isArray(record.steps)) {
+				for (const step of record.steps) {
+					if (typeof step === "string") candidates.push(step);
+				}
 			}
 		}
 	}
@@ -295,17 +322,19 @@ function markerState(prompt: string): { found: boolean; nonce: string | null; st
 }
 
 /**
- * The grant nonce carried by a prompt's grant marker, or null. Only the
- * `/work` command handler mints these nonces, and only into the follow-up
- * prompt it queues, so the marker is the trusted association between a
- * pending grant and the one prompt that may consume it — never raw text
- * equality with the task.
+ * Grant nonces carried by a prompt's grant markers. Only the `/work`
+ * command handler mints these nonces, and only into follow-up prompts it
+ * queues, so a marker is the trusted association between a pending grant
+ * and the prompt that may consume it — never raw text equality with the
+ * task. More than one nonce in a single prompt is a batch that cannot be
+ * bound to distinct scopes and must be rejected.
  */
-function grantNonce(prompt: string): string | null {
+function grantNonces(prompt: string): string[] {
+	const nonces: string[] = [];
 	for (const line of prompt.split("\n")) {
-		if (line.startsWith(GRANT_PREFIX)) return line.slice(GRANT_PREFIX.length).trim();
+		if (line.startsWith(GRANT_PREFIX)) nonces.push(line.slice(GRANT_PREFIX.length).trim());
 	}
-	return null;
+	return nonces;
 }
 
 /**
@@ -363,22 +392,34 @@ function rewriteTaskInput(input: Record<string, unknown>, state: WorkModeState |
 		if (!state) return stripMarkers(prompt);
 		return `${MARKER_PREFIX} ${issueScope(state)}\n${stripMarkers(prompt)}`;
 	};
+	const stampSteps = (value: unknown): unknown => {
+		if (!Array.isArray(value)) return value;
+		return value.map(step => (typeof step === "string" ? stamp(step) : step));
+	};
 	if (typeof revised.context === "string") revised.context = stripMarkers(revised.context);
 	if (Array.isArray(revised.tasks)) {
 		revised.tasks = revised.tasks.map(item => {
 			if (!item || typeof item !== "object") return item;
 			const record = item as Record<string, unknown>;
-			return typeof record.task === "string" ? { ...record, task: stamp(record.task) } : item;
+			const next: Record<string, unknown> = { ...record };
+			if (typeof next.task === "string") next.task = stamp(next.task);
+			if (Array.isArray(next.steps)) next.steps = stampSteps(next.steps);
+			return next;
 		});
 	}
 	if (typeof revised.task === "string") revised.task = stamp(revised.task);
+	if (Array.isArray(revised.steps)) revised.steps = stampSteps(revised.steps);
 	return revised;
 }
 
-/** `[PATH]` or `[PATH#XXXX]` (4-hex tag); a valid tag lets PATH itself hold `#`. */
+/**
+ * `[PATH#XXXX]` (4-hex tag) or untagged `[PATH]` — both forms the OMP 19.8.6
+ * write tool recognizes and unwraps (`hashline-header-path.ts` /
+ * `unwrapHashlineHeaderPath`, called by write.ts on every path).
+ */
 const HASHLINE_HEADER_RE = /^\[(?:([^]+)#[0-9A-Fa-f]{4}|([^#]+))\]$/;
 
-/** Strip a hashline `[path#TAG]` wrapper (the write tool accepts one). */
+/** Strip a hashline write-header wrapper the write tool itself unwraps. */
 function unwrapHashlinePath(target: string): string {
 	const match = HASHLINE_HEADER_RE.exec(target.trimEnd());
 	return match ? (match[1] ?? match[2]!) : target;
@@ -490,12 +531,345 @@ function validateWrite(
 }
 
 /**
- * Validate and rewrite a hashline `edit` payload: every `[PATH#TAG]` header
- * and `MV dest` move target must be in scope, and each is rewritten to the
- * canonical path that passed the check. Payloads in any other text form
- * (apply_patch/sloppy/magic) or without a single parseable header are
- * refused rather than waved through.
+ * OMP 19.8.6 edit payload guard.
+ *
+ * Supported (scope-checked, then passed through / safely rewritten):
+ * - Hashline edits: `[PATH#TAG]` sections, optionally wrapped by a whole-payload
+ *   `*** Begin Patch` / `*** End Patch` pair (wrapper requires tagged headers).
+ *   Hashline targets and `MV` destinations are rewritten to canonical paths.
+ * - Native sloppy edits: top-level `@@:open` sections with `@@:find` / `@@:rep`
+ *   / `@@:repn` / `@@:before` / `@@:after` structure. Every real `@@:open`
+ *   target is scope-checked; valid in-scope payloads reach the host unchanged.
+ *
+ * Rejected fail-closed (targets not safely authorizable): apply_patch /
+ * `*** Add|Update|Delete File:` syntax, other arbitrary `***` syntax, malformed
+ * hashline wrappers, malformed/incomplete @@:open payloads, unknown `@@:`
+ * directives, and any payload whose real target cannot be determined.
+ *
+ * Security: only an unescaped column-0 `@@:open` line is a real open target.
+ * Backslash-escaped header-shaped body lines (`\@@:open`, `\@@:find`, ...) are
+ * literal text in the sloppy grammar and are never treated as targets.
  */
+
+const SLOPPY_OPEN_PREFIX = "@@:open";
+/** OMP 19.8.6 DUd: sloppy open header starts after optional blank lines and is
+ * `@@:open` followed by a space or end-of-line (not tab, not missing delimiter). */
+const SLOPPY_OPEN_HEADER_RE = /^@@:open(?= |$)/;
+const SLOPPY_ACTION: Record<string, true> = { "@@:rep": true, "@@:repn": true, "@@:before": true, "@@:after": true };
+const SLOPPY_RESERVED: Record<string, true> = {
+	"@@:open": true,
+	"@@:find": true,
+	"@@:rep": true,
+	"@@:repn": true,
+	"@@:before": true,
+	"@@:after": true,
+};
+
+/** Parse a real top-level `@@:open` header line into its raw path. */
+function parseSloppyOpenPath(line: string): string | "invalid" | null {
+	if (!SLOPPY_OPEN_HEADER_RE.test(line)) {
+		// `@@:open` with a non-space delimiter (tab/colon/other) is a malformed
+		// open attempt, not a literal body row and not a valid header.
+		if (line === SLOPPY_OPEN_PREFIX) return "invalid";
+		if (line.startsWith(SLOPPY_OPEN_PREFIX)) {
+			const next = line[SLOPPY_OPEN_PREFIX.length]!;
+			if (next !== " ") return next === "\t" || next === ":" ? "invalid" : null;
+		}
+		return null;
+	}
+	// Mirrors OMP 19.8.6 i0n/tRs: path is trimmed text after `@@:open `.
+	const rest = line.slice(SLOPPY_OPEN_PREFIX.length);
+	if (rest.length === 0) return "invalid"; // `@@:open` EOL
+	if (rest[0] !== " ") return "invalid";
+	const raw = rest.trim();
+	if (raw.length === 0) return "invalid";
+	// `all` suffix disables path scoping in sloppy mode; never allow it.
+	if (/(?:^|\s)all$/i.test(raw)) return "invalid";
+	if (raw.startsWith('"')) {
+		try {
+			const parsed = JSON.parse(raw) as unknown;
+			if (typeof parsed !== "string" || parsed.length === 0) return "invalid";
+			return parsed;
+		} catch {
+			return "invalid";
+		}
+	}
+	return raw;
+}
+
+/**
+ * Detect apply_patch / sloppy-magic file-op syntax that the guard must never
+ * treat as a safely-rewritable hashline edit. Mirrors OMP 19.8.6 Rfe/UUd/FUd
+ * shapes at payload start (after optional blank lines), so literal `*** ...`
+ * text inside a valid native @@:open body is not misclassified.
+ */
+function isApplyPatchOrMagicSyntax(normalizedLines: string[]): "apply_patch" | "magic" | null {
+	let i = 0;
+	while (i < normalizedLines.length && normalizedLines[i]!.trim() === "") i++;
+	if (i >= normalizedLines.length) return null;
+
+	const first = trimEndWhiteSpace(normalizedLines[i]!).trimStart();
+	// OMP UUd: optional heredoc, then `*** Begin Patch`, then `*** Add/Update/Delete File:`.
+	if (/^<<(?:EOF|'EOF'|"EOF")\s*$/.test(first)) {
+		let j = i + 1;
+		while (j < normalizedLines.length && normalizedLines[j]!.trim() === "") j++;
+		if (j < normalizedLines.length && trimEndWhiteSpace(normalizedLines[j]!).trimStart() === "*** Begin Patch") {
+			let k = j + 1;
+			while (k < normalizedLines.length && normalizedLines[k]!.trim() === "") k++;
+			if (k < normalizedLines.length && /^\*\*\* (Add|Update|Delete) File:/.test(trimEndWhiteSpace(normalizedLines[k]!).trimStart())) {
+				return "apply_patch";
+			}
+		}
+	}
+
+	// OMP FUd: optional `*** Begin Patch`, then `*** Edit/Add/Update/Delete File:`.
+	let j = i;
+	let sawBeginPatch = false;
+	if (first === "*** Begin Patch") {
+		sawBeginPatch = true;
+		j = i + 1;
+		while (j < normalizedLines.length && normalizedLines[j]!.trim() === "") j++;
+	}
+	if (j < normalizedLines.length) {
+		const opLine = trimEndWhiteSpace(normalizedLines[j]!).trimStart();
+		const m = /^\*\*\* (Add|Update|Delete|Move to|Edit) File:(.*)$/.exec(opLine);
+		if (m) {
+			const op = m[1]!;
+			// `*** Edit File:` is historical_sloppy/magic (Rfe => historical_sloppy).
+			if (op === "Edit") return "magic";
+			// Add/Update/Delete(/Move to) file-op syntax is apply_patch.
+			// Require Begin Patch context for Add/Update/Delete/Move to at start to
+			// avoid misclassifying arbitrary body text, but keep the explicit file-op
+			// marker conservative when it is the payload's first structural line.
+			if (sawBeginPatch || j === i) return "apply_patch";
+		}
+	}
+	return null;
+}
+
+interface SloppyOpenSection {
+	path: string;
+}
+
+/**
+ * Collect every real top-level `@@:open` target. Backslash-escaped header lines
+ * are literal body text and ignored. Any malformed/empty/all open attempt is
+ * returned as an error so it cannot hide a real target.
+ */
+function collectSloppyOpenSections(
+	normalizedLines: string[],
+): { sections: SloppyOpenSection[] } | { block: true; reason: string } {
+	const sections: SloppyOpenSection[] = [];
+	for (const rawLine of normalizedLines) {
+		const line = rawLine;
+		// Only unescaped column-0 lines are structural.
+		if (!line.startsWith("@@:")) continue;
+		if (!line.startsWith(SLOPPY_OPEN_PREFIX)) continue;
+		// `@@:openfoo` (no space/tab/EOL delimiter) is not an open header.
+		if (line.length > SLOPPY_OPEN_PREFIX.length) {
+			const next = line[SLOPPY_OPEN_PREFIX.length]!;
+			if (next !== " " && next !== "\t") continue;
+		}
+		const parsed = parseSloppyOpenPath(line);
+		if (parsed === null || parsed === "invalid") {
+			return blockResult(
+				"this edit payload contains a malformed @@:open header; blocked (fail closed). " +
+					"Use a valid native @@:open path or the write tool for scoped files.",
+			);
+		}
+		sections.push({ path: parsed });
+	}
+	return { sections };
+}
+
+/**
+ * Validate native sloppy @@:open structure (OMP 19.8.6). This enforces the
+ * minimum structure the host accepts so malformed/incomplete payloads fail
+ * closed instead of being waved through as "looks like @@:open".
+ */
+function validateSloppyStructure(normalizedLines: string[]): { block: true; reason: string } | undefined {
+	// Find first structural line (skip leading blank lines, mirroring DUd).
+	let i = 0;
+	while (i < normalizedLines.length && normalizedLines[i]!.trim() === "") i++;
+	if (i >= normalizedLines.length || !SLOPPY_OPEN_HEADER_RE.test(normalizedLines[i]!)) {
+		// Could be an @@: directive that isn't a valid open start.
+		if (i < normalizedLines.length && normalizedLines[i]!.startsWith("@@:")) {
+			return blockResult("this @@:open/sloppy edit payload is malformed or incomplete; blocked (fail closed).");
+		}
+		return blockResult("cannot determine the target of this edit payload; blocked (fail closed).");
+	}
+
+	const NEED_FIND = 0;
+	const IN_FIND = 1;
+	const IN_ACTION = 2;
+	let mode = NEED_FIND; // first line is an open
+	let sawAnyCompleteOp = false;
+	let actionKind: string | null = null;
+	let actionBodyLines = 0;
+	let findBodyLines = 0;
+	const start = i;
+	for (let idx = start; idx < normalizedLines.length; idx++) {
+		const line = normalizedLines[idx]!;
+		const isDirective = line.startsWith("@@:");
+		// Backslash-escaped reserved headers are literal body lines in sloppy grammar.
+		const isEscapedReserved = line.startsWith("\\") && SLOPPY_RESERVED[line.slice(1)] === true;
+		const structural = isDirective && !isEscapedReserved;
+		const directive = structural ? line : null;
+
+		const isOpen =
+			directive !== null &&
+			directive.startsWith(SLOPPY_OPEN_PREFIX) &&
+			(directive.length === SLOPPY_OPEN_PREFIX.length ||
+				directive[SLOPPY_OPEN_PREFIX.length] === " " ||
+				directive[SLOPPY_OPEN_PREFIX.length] === "\t");
+		const isFind = directive === "@@:find";
+		const isAction = directive !== null && SLOPPY_ACTION[directive] === true;
+		const isUnknownAt = structural && !isOpen && !isFind && !isAction;
+
+		if (isUnknownAt) {
+			// Unknown/malformed @@: directive (e.g. @@:foo, bare @@:, @@:rep trailing space).
+			return blockResult(
+				"this edit payload contains an unknown or malformed @@: directive; blocked (fail closed). " +
+					"Use a valid native @@:open/@@:find/@@:rep edit or the write tool for scoped files.",
+			);
+		}
+
+		if (idx === start) {
+			// Already consumed the initial open.
+			if (!isOpen) return blockResult("this @@:open/sloppy edit payload is malformed or incomplete; blocked (fail closed).");
+			mode = NEED_FIND;
+			continue;
+		}
+
+		if (mode === NEED_FIND) {
+			if (isOpen) return blockResult("this @@:open/sloppy edit payload is missing a @@:find section; blocked (fail closed).");
+			if (!isFind) {
+				return blockResult("this @@:open/sloppy edit payload is malformed or incomplete; blocked (fail closed).");
+			}
+			mode = IN_FIND;
+			findBodyLines = 0;
+			continue;
+		}
+
+		if (mode === IN_FIND) {
+			if (isFind) return blockResult("this @@:open/sloppy edit payload has a duplicate @@:find; blocked (fail closed).");
+			if (isOpen) return blockResult("this @@:open/sloppy edit payload is missing an action after @@:find; blocked (fail closed).");
+			if (isAction) {
+				if (findBodyLines < 1) {
+					return blockResult("this @@:open/sloppy edit payload has an empty @@:find anchor; blocked (fail closed).");
+				}
+				mode = IN_ACTION;
+				actionKind = directive;
+				actionBodyLines = 0;
+				continue;
+			}
+			// Literal/escaped body content.
+			findBodyLines++;
+			continue;
+		}
+
+		// IN_ACTION
+		if (isAction) {
+			return blockResult("this @@:open/sloppy edit payload has an action after another action; blocked (fail closed).");
+		}
+		if (isFind) {
+			// Close current action, start next op in same open section.
+			if ((actionKind === "@@:before" || actionKind === "@@:after") && actionBodyLines < 1) {
+				return blockResult("this @@:open/sloppy edit payload has an empty @@:before/@@:after body; blocked (fail closed).");
+			}
+			sawAnyCompleteOp = true;
+			mode = IN_FIND;
+			findBodyLines = 0;
+			actionKind = null;
+			actionBodyLines = 0;
+			continue;
+		}
+		if (isOpen) {
+			// Close current action, start next open section.
+			if ((actionKind === "@@:before" || actionKind === "@@:after") && actionBodyLines < 1) {
+				return blockResult("this @@:open/sloppy edit payload has an empty @@:before/@@:after body; blocked (fail closed).");
+			}
+			sawAnyCompleteOp = true;
+			mode = NEED_FIND;
+			actionKind = null;
+			actionBodyLines = 0;
+			continue;
+		}
+		// Literal/escaped body content.
+		actionBodyLines++;
+	}
+
+	// End-of-payload validation.
+	if (mode === NEED_FIND) {
+		return blockResult("this @@:open/sloppy edit payload is missing a @@:find section; blocked (fail closed).");
+	}
+	if (mode === IN_FIND) {
+		return blockResult("this @@:open/sloppy edit payload is missing an action after @@:find; blocked (fail closed).");
+	}
+	if ((actionKind === "@@:before" || actionKind === "@@:after") && actionBodyLines < 1) {
+		return blockResult("this @@:open/sloppy edit payload has an empty @@:before/@@:after body; blocked (fail closed).");
+	}
+	sawAnyCompleteOp = true;
+	if (!sawAnyCompleteOp) {
+		return blockResult("this @@:open/sloppy edit payload is incomplete; blocked (fail closed).");
+	}
+	return undefined;
+}
+
+function validateSloppyEdit(
+	input: Record<string, unknown>,
+	field: string,
+	state: WorkModeState,
+	root: string,
+	normalizedLines: string[],
+): { input: Record<string, unknown> } | { block: true; reason: string } {
+	// Reject apply_patch / historical-sloppy *** file-op syntax when the payload
+	// is actually that syntax at top level (start-anchored, like OMP Rfe).
+	const magic = isApplyPatchOrMagicSyntax(normalizedLines);
+	if (magic === "apply_patch") {
+		return blockResult(
+			"this edit payload uses apply_patch file-operation syntax (*** Add/Update/Delete File), whose targets the guard cannot rewrite safely; " +
+				"blocked (fail closed). Use a native @@:open edit or the write tool for scoped files.",
+		);
+	}
+	if (magic === "magic") {
+		return blockResult(
+			"this edit payload uses sloppy/magic *** Edit File syntax, whose targets the guard cannot rewrite safely; " +
+				"blocked (fail closed). Use a native @@:open edit or the write tool for scoped files.",
+		);
+	}
+
+	// Collect and scope-check every real top-level @@:open target first. This
+	// also catches out-of-scope opens hidden inside malformed structure.
+	const collected = collectSloppyOpenSections(normalizedLines);
+	if ("block" in collected) return collected;
+	if (collected.sections.length === 0) {
+		return blockResult("cannot determine the target of this edit payload; blocked (fail closed).");
+	}
+
+	for (const section of collected.sections) {
+		const check = resolveScopedTarget(section.path, state, root, false);
+		if (!check.ok) {
+			if (check.result.reason.includes("is outside the authorized scope")) {
+				return blockResult(
+					`@@:open target "${section.path}" is outside the authorized scope (${state.scope.join(", ")}). ` +
+						"Only the exact files listed in /work paths= may be written.",
+				);
+			}
+			return check.result;
+		}
+	}
+
+	// Structure must be a valid native @@:open edit; malformed/incomplete
+	// payloads fail closed even when targets look in-scope.
+	const structureError = validateSloppyStructure(normalizedLines);
+	if (structureError) return structureError;
+
+	// Valid in-scope native @@:open edit: pass through unchanged (rewriting
+	// sloppy body lines is unsafe because content rows may be literal text).
+	return { input: { [field]: (input[field] as string) } };
+}
+
 function validateHashlineEdit(
 	input: Record<string, unknown>,
 	field: string,
@@ -503,25 +877,111 @@ function validateHashlineEdit(
 	root: string,
 ): { input: Record<string, unknown> } | { block: true; reason: string } {
 	const blob = input[field] as string;
-	if (/^\*\*\* /m.test(blob)) {
+	const hasBom = blob.startsWith("\uFEFF");
+	const body = hasBom ? blob.slice(1) : blob;
+	const lines = body.split("\n");
+	const normalizedLines = lines.map(line => line.replace(/\r$/, ""));
+
+	// Reject apply_patch / sloppy-magic file-op syntax explicitly, including
+	// `*** Begin Patch` + `*** Update File:` forms.
+	const magic = isApplyPatchOrMagicSyntax(normalizedLines);
+	if (magic === "apply_patch") {
 		return blockResult(
-			"this edit payload uses the apply_patch/sloppy/magic text form, whose targets the guard cannot rewrite safely; " +
-				"blocked (fail closed). Use a hashline edit or the write tool for scoped files.",
+			"this edit payload uses apply_patch file-operation syntax (*** Add/Update/Delete File), whose targets the guard cannot rewrite safely; " +
+				"blocked (fail closed). Use a native @@:open edit or the write tool for scoped files.",
 		);
 	}
-	const hasBom = blob.startsWith("\uFEFF");
-	const lines = (hasBom ? blob.slice(1) : blob).split("\n");
+	if (magic === "magic") {
+		return blockResult(
+			"this edit payload uses sloppy/magic *** Edit File syntax, whose targets the guard cannot rewrite safely; " +
+				"blocked (fail closed). Use a native @@:open edit or the write tool for scoped files.",
+		);
+	}
+
+	// Any unescaped column-0 @@: directive means this is not a hashline payload.
+	// Real @@:open sections are validated as native sloppy edits; every other
+	// @@: form is rejected fail closed.
+	const hasAtDirective = normalizedLines.some(line => line.startsWith("@@:"));
+	if (hasAtDirective) {
+		const hasOpen = normalizedLines.some(line => {
+			if (!line.startsWith(SLOPPY_OPEN_PREFIX)) return false;
+			if (line.length === SLOPPY_OPEN_PREFIX.length) return true;
+			const next = line[SLOPPY_OPEN_PREFIX.length]!;
+			return next === " " || next === "\t";
+		});
+		if (hasOpen) return validateSloppyEdit(input, field, state, root, normalizedLines);
+		return blockResult(
+			"this edit payload uses @@: sloppy/magic text syntax, whose targets the guard cannot authorize safely; " +
+				"blocked (fail closed). Use a valid native @@:open edit or the write tool for scoped files.",
+		);
+	}
+
+	let beginIdx = -1;
+	let endIdx = -1;
+	for (let i = 0; i < normalizedLines.length; i++) {
+		const line = normalizedLines[i]!;
+		if (!line.startsWith("*** ")) continue;
+		const trimmed = trimEndWhiteSpace(line);
+		if (trimmed === "*** Begin Patch") {
+			if (beginIdx !== -1) {
+				return blockResult("malformed hashline patch wrapper: duplicate Begin Patch; blocked (fail closed).");
+			}
+			beginIdx = i;
+			continue;
+		}
+		if (trimmed === "*** End Patch") {
+			if (endIdx !== -1) {
+				return blockResult("malformed hashline patch wrapper: duplicate End Patch; blocked (fail closed).");
+			}
+			endIdx = i;
+			continue;
+		}
+		return blockResult(
+			"this edit payload uses arbitrary *** patch syntax, whose targets the guard cannot rewrite safely; " +
+				"blocked (fail closed). Use a hashline edit, a valid native @@:open edit, or the write tool for scoped files.",
+		);
+	}
+	const hasWrapper = beginIdx !== -1 || endIdx !== -1;
+	if (hasWrapper) {
+		if (beginIdx === -1 || endIdx === -1) {
+			return blockResult("malformed hashline patch wrapper: Begin/End Patch must both be present; blocked (fail closed).");
+		}
+		const firstContent = normalizedLines.findIndex(line => trimEndWhiteSpace(line).trim() !== "");
+		let lastContent = -1;
+		for (let i = normalizedLines.length - 1; i >= 0; i--) {
+			if (trimEndWhiteSpace(normalizedLines[i]!).trim() !== "") {
+				lastContent = i;
+				break;
+			}
+		}
+		if (beginIdx !== firstContent || endIdx !== lastContent || beginIdx >= endIdx) {
+			return blockResult("malformed hashline patch wrapper: Begin/End Patch must wrap the whole payload; blocked (fail closed).");
+		}
+	}
+
 	const outLines: string[] = [];
 	let sawHeader = false;
 	for (const rawLine of lines) {
 		const line = rawLine.replace(/\r$/, "");
+		const trimmedLine = trimEndWhiteSpace(line);
+		if (hasWrapper && (trimmedLine === "*** Begin Patch" || trimmedLine === "*** End Patch")) {
+			outLines.push(rawLine);
+			continue;
+		}
 		const header = parseHashlineHeader(line);
 		if (header) {
+			if (hasWrapper && (header.tag === null || header.legacy)) {
+				return blockResult("wrapped hashline patch sections must use [PATH#TAG] headers; blocked (fail closed).");
+			}
 			sawHeader = true;
 			const check = resolveScopedTarget(header.path, state, root, false);
 			if (!check.ok) return check.result;
 			if (check.canonical.includes("#")) return unrepresentable(header.path);
-			outLines.push(header.legacy ? `¶${check.canonical}${header.tag ? `#${header.tag}` : ""}` : `[${check.canonical}${header.tag ? `#${header.tag}` : ""}]`);
+			outLines.push(
+				header.legacy
+					? `¶${check.canonical}${header.tag ? `#${header.tag}` : ""}`
+					: `[${check.canonical}${header.tag ? `#${header.tag}` : ""}]`,
+			);
 			continue;
 		}
 		const trimmed = trimEndWhiteSpace(line).trimStart();
@@ -541,7 +1001,7 @@ function validateHashlineEdit(
 	return { input: { [field]: (hasBom ? "\uFEFF" : "") + outLines.join("\n") } };
 }
 
-/** Validate and rewrite an `edit` call (parameter or hashline form). */
+/** Validate and rewrite an `edit` call (hashline, native @@:open, or path form). */
 function validateEdit(
 	input: Record<string, unknown>,
 	state: WorkModeState,
@@ -620,6 +1080,11 @@ export default function workModeGuard(pi: ExtensionAPI) {
 				ctx.ui?.notify?.("work-mode: invalid /work directive — nothing was run", "warning");
 				return;
 			}
+			const task = stripMarkers(directive.rest);
+			if (task.trim() === "") {
+				ctx.ui?.notify?.("work-mode: /work task was empty after removing reserved marker lines — nothing was run", "warning");
+				return;
+			}
 			const nonce = crypto.randomBytes(16).toString("hex");
 			const queue = pending.get(id) ?? [];
 			queue.push({ nonce, scope: directive.scope, expires: Date.now() + PENDING_TTL_MS });
@@ -628,21 +1093,69 @@ export default function workModeGuard(pi: ExtensionAPI) {
 			// The grant nonce travels inside the queued prompt itself: only
 			// the admission of this exact follow-up can consume the grant,
 			// never an ordinary prompt that happens to share the task text.
-			await pi.sendUserMessage(`${GRANT_PREFIX} ${nonce}\n${directive.rest}`, { deliverAs: "followUp" });
+			// Strip reserved marker lines from the task text so a quoted/pasted
+			// grant/scope marker cannot create a fake multi-grant batch at admission.
+			await pi.sendUserMessage(`${GRANT_PREFIX} ${nonce}\n${task}`, { deliverAs: "followUp" });
 		},
 	});
 
 	// Bind scope at the only trustworthy boundary: the actual admission of a
 	// prompt. A delegated child binds through its issued scope nonce; a
 	// queued `/work` grant binds through the grant nonce stamped into its
-	// follow-up prompt. Every other admitted prompt is an ordinary turn and
-	// clears any previous scope — admission is the boundary, so this happens
-	// regardless of idle state. A steer into a running turn never reaches
-	// this hook, so the running turn keeps its policy.
+	// follow-up prompt. Every other admitted genuine-turn-boundary prompt is
+	// an ordinary turn and clears any previous scope. Mid-run steering
+	// batches are not a turn boundary and must preserve the active scope.
 	pi.on("before_agent_start", async (event, ctx) => {
 		if (event.reason === "revive") return;
 		const id = ctx.sessionManager.getSessionId();
 		const prompt = typeof event.prompt === "string" ? event.prompt : "";
+
+		// Grant binding (main-session /work follow-up) takes precedence over
+		// any marker-like text in the prompt so user-authored marker lines
+		// cannot intercept a legitimate queued grant.
+		if (ctx.agent?.kind !== "sub") {
+			const nonces = grantNonces(prompt);
+			if (nonces.length > 1) {
+				// A batched prompt cannot be bound to multiple distinct scopes.
+				// Consume and invalidate every nonce so none can be replayed
+				// individually, then fail closed: keep the turn blocked so no
+				// task/write runs as an unrestricted fallback.
+				for (const nonce of nonces) {
+					takeGrant(id, nonce);
+					const grants = consumed.get(id);
+					if (grants) {
+						grants.delete(nonce);
+						if (grants.size === 0) consumed.delete(id);
+					}
+				}
+				const wasBlocked = sessions.get(id)?.blockedReason === "multi-grant";
+				sessions.set(id, { scope: [], blockedReason: "multi-grant" });
+				rebindable.delete(id);
+				if (!wasBlocked) {
+					ctx.ui?.notify?.(
+						"work-mode: multiple /work grants in one prompt — batch rejected (fail closed); task/write blocked for this prompt",
+						"warning",
+					);
+				}
+				return;
+			}
+			if (nonces.length === 1) {
+				const grant = takeGrant(id, nonces[0]!);
+				if (grant) {
+					sessions.set(id, { scope: grant.scope });
+					rebindable.set(id, { grant: nonces[0]! });
+				} else {
+					// Unknown, forged, expired, or spent grant nonce: fail closed.
+					sessions.delete(id);
+					rebindable.delete(id);
+					ctx.ui?.notify?.(
+						"work-mode: unknown or expired /work grant — this turn runs without work scope",
+						"warning",
+					);
+				}
+				return;
+			}
+		}
 
 		const marker = markerState(prompt);
 		if (marker.found) {
@@ -658,27 +1171,18 @@ export default function workModeGuard(pi: ExtensionAPI) {
 			return;
 		}
 
-		if (ctx.agent?.kind !== "sub") {
-			const nonce = grantNonce(prompt);
-			if (nonce !== null) {
-				const grant = takeGrant(id, nonce);
-				if (grant) {
-					sessions.set(id, { scope: grant.scope });
-					rebindable.set(id, { grant: nonce });
-				} else {
-					// Unknown, forged, expired, or spent grant nonce: fail closed.
-					sessions.delete(id);
-					rebindable.delete(id);
-					ctx.ui?.notify?.(
-						"work-mode: unknown or expired /work grant — this turn runs without work scope",
-						"warning",
-					);
-				}
-				return;
-			}
-		}
+		// No grant and no marker. OMP 19.8.6 emits before_agent_start during
+		// prompt preparation after the session has already entered its
+		// in-flight/streaming state, so ctx.isIdle() is false for genuine
+		// admissions too. Use run/turn lifecycle instead: a prompt prepared
+		// while a turn or agent run is active is a mid-run steering/follow-up
+		// batch and must preserve the active scope; otherwise it is a genuine
+		// turn boundary and clears scope. `ctx.isIdle() === true` is not used
+		// to detect admissions (it is false for real host admissions); it only
+		// lets an explicit idle boundary through when tests omit turn_end.
+		if ((turnActive.has(id) || agentRunActive.has(id)) && ctx.isIdle?.() !== true) return;
 
-		// No grant and no marker: this admission starts an ordinary turn.
+		// No grant and no marker at a genuine turn boundary: ordinary turn.
 		sessions.delete(id);
 		rebindable.delete(id);
 	});
@@ -692,6 +1196,7 @@ export default function workModeGuard(pi: ExtensionAPI) {
 	// in `sessions` until the next admission replaces it.
 	pi.on("turn_start", async (_event, ctx) => {
 		const id = ctx.sessionManager.getSessionId();
+		turnActive.add(id);
 		const bound = rebindable.get(id);
 		if (!bound) return;
 		rebindable.delete(id);
@@ -705,6 +1210,23 @@ export default function workModeGuard(pi: ExtensionAPI) {
 		if (bound.marker !== undefined) issuedScopes.delete(bound.marker);
 	});
 
+	// Turn ended: steering/follow-up batches may be prepared after turn_end
+	// but still inside the same agent run. `agentRunActive` keeps those from
+	// being mistaken for a genuine turn boundary.
+	pi.on("turn_end", async (_event, ctx) => {
+		turnActive.delete(ctx.sessionManager.getSessionId());
+	});
+
+	// Agent run lifecycle brackets same-run steering/follow-up batches.
+	pi.on("agent_start", async (_event, ctx) => {
+		agentRunActive.add(ctx.sessionManager.getSessionId());
+	});
+	pi.on("agent_end", async (_event, ctx) => {
+		const id = ctx.sessionManager.getSessionId();
+		agentRunActive.delete(id);
+		turnActive.delete(id);
+	});
+
 	// Enforce the gate in authorized turns and keep delegated prompts clean.
 	pi.on("tool_call", async (event, ctx) => {
 		const id = ctx.sessionManager.getSessionId();
@@ -712,6 +1234,11 @@ export default function workModeGuard(pi: ExtensionAPI) {
 		const input = (event.input ?? {}) as Record<string, unknown>;
 
 		if (event.toolName === "task") {
+			if (state?.blockedReason === "multi-grant") {
+				return blockResult(
+					"task is blocked — multiple /work grants were queued in one prompt; the batch was rejected and cannot run as an unrestricted fallback.",
+				);
+			}
 			// Marker hygiene runs in every turn: a forged marker must never
 			// reach a child prompt, and an authorized turn stamps a nonce.
 			if (state || containsMarker(input)) {
@@ -721,6 +1248,14 @@ export default function workModeGuard(pi: ExtensionAPI) {
 		}
 
 		if (!state) return; // ordinary turn: normal OMP permissions, no gate
+		if (state.blockedReason === "multi-grant") {
+			if (WRITE_TOOLS[event.toolName]) {
+				return blockResult(
+					`${event.toolName} is blocked — multiple /work grants were queued in one prompt; the batch was rejected and cannot run as an unrestricted fallback.`,
+				);
+			}
+			return; // non-write tools remain subject to normal approvals
+		}
 		if (!WRITE_TOOLS[event.toolName]) return; // bash & co: authorized, approvals apply
 
 		if (state.scope.length === 0) {
@@ -743,5 +1278,7 @@ export default function workModeGuard(pi: ExtensionAPI) {
 		pending.delete(id);
 		consumed.delete(id);
 		rebindable.delete(id);
+		turnActive.delete(id);
+		agentRunActive.delete(id);
 	});
-}
+ }
