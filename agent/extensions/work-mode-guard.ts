@@ -71,10 +71,77 @@ const GRANT_PREFIX = "WORK-MODE-GRANT:";
 const WRITE_TOOLS: Record<string, true> = { edit: true, write: true };
 
 /**
- * `agent://` targets are inter-agent messages, not filesystem mutations;
- * they stay governed by the existing coop protocol, not this gate.
+ * `agent://` targets are inter-agent messages, not filesystem mutations.
+ * They are not file paths, but the guard must still reject unsafe/internal-URI
+ * traversal forms (e.g. agent://../../etc/passwd). Only explicit, proven-safe
+ * documented messaging/control forms are allowed through; everything else fails
+ * closed.
  */
 const MESSAGING_SCHEME = "agent://";
+
+/**
+ * Validate an agent:// messaging/control target. Conservative allowlist of
+ * documented OMP write forms (19.8.6/19.8.9 agent-protocol contract):
+ * - `agent://<id>` and `agent://all` (message targets; host enforces auth)
+ * - `agent://<id>?progress` (exact progress acknowledgement)
+ * - `agent://<id>/model` and `agent://<id>/effort` (exact control subresources)
+ *
+ * Nested agent IDs are dotted (`parent.child`), not slash-separated. Unknown
+ * queries/fragments, traversal, percent-encoding, backslashes, empty segments,
+ * and any other path/query shape are rejected (fail closed).
+ */
+function validateAgentMessageTarget(raw: string): string | undefined {
+	if (!raw.startsWith(MESSAGING_SCHEME)) return "not an agent:// target";
+	const rest = raw.slice(MESSAGING_SCHEME.length);
+	if (rest.length === 0) return "agent:// write target is missing a recipient id";
+	if (rest.includes("\\")) return "agent:// target contains a backslash; blocked (fail closed)";
+	if (rest.includes("#")) return "agent:// target contains a fragment; blocked (fail closed)";
+	if (rest.includes("%")) return "agent:// target contains percent-encoding; blocked (fail closed)";
+
+	let base = rest;
+	let query = "";
+	const q = rest.indexOf("?");
+	if (q !== -1) {
+		if (rest.indexOf("?", q + 1) !== -1) {
+			return "agent:// target contains multiple query separators; blocked (fail closed)";
+		}
+		query = rest.slice(q);
+		base = rest.slice(0, q);
+		if (query !== "?progress") {
+			return "agent:// target contains an unknown query; only exact ?progress is allowed (fail closed)";
+		}
+	}
+
+	let id = base;
+	let subresource = "";
+	const slash = base.indexOf("/");
+	if (slash !== -1) {
+		if (base.indexOf("/", slash + 1) !== -1) {
+			return "agent:// target contains extra path segments; blocked (fail closed)";
+		}
+		subresource = base.slice(slash);
+		id = base.slice(0, slash);
+		if (subresource !== "/model" && subresource !== "/effort") {
+			return "agent:// target contains an unknown subresource; only /model or /effort is allowed (fail closed)";
+		}
+	}
+
+	if (!id) return "agent:// write target is missing a recipient id";
+	if (query && subresource) {
+		return "agent:// control subresource cannot include a query; blocked (fail closed)";
+	}
+	if (id === "all" && query) {
+		return "agent://all?progress is not allowed; blocked (fail closed)";
+	}
+	if (id === "all" && subresource) {
+		return "agent://all does not support control subresources; blocked (fail closed)";
+	}
+	// Dotted nested IDs are allowed (parent.child). Reject empty/dot traversal segments.
+	if (!/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(id)) {
+		return `agent:// target ${JSON.stringify(id)} is not a safe agent id; blocked (fail closed)`;
+	}
+	return undefined;
+}
 
 /** A queued `/work` grant binds only to a prompt admitted within this window. */
 const PENDING_TTL_MS = 10 * 60 * 1000;
@@ -524,7 +591,10 @@ function validateWrite(
 	if (raw === null) {
 		return blockResult("cannot determine the target of write; blocked (fail closed).");
 	}
-	if (raw.startsWith(MESSAGING_SCHEME)) return undefined; // inter-agent message, not a file mutation
+	if (raw.startsWith(MESSAGING_SCHEME)) {
+		const reason = validateAgentMessageTarget(raw);
+		return reason ? blockResult(reason) : undefined;
+	}
 	const check = resolveScopedTarget(raw, state, root, true);
 	if (!check.ok) return check.result;
 	return { input: { ...input, path: check.canonical } };
@@ -1112,40 +1182,46 @@ export default function workModeGuard(pi: ExtensionAPI) {
 
 		// Grant binding (main-session /work follow-up) takes precedence over
 		// any marker-like text in the prompt so user-authored marker lines
-		// cannot intercept a legitimate queued grant.
-		if (ctx.agent?.kind !== "sub") {
-			const nonces = grantNonces(prompt);
-			if (nonces.length > 1) {
-				// A batched prompt cannot be bound to multiple distinct scopes.
-				// Consume and invalidate every nonce so none can be replayed
-				// individually, then fail closed: keep the turn blocked so no
-				// task/write runs as an unrestricted fallback.
-				for (const nonce of nonces) {
-					takeGrant(id, nonce);
-					const grants = consumed.get(id);
-					if (grants) {
-						grants.delete(nonce);
-						if (grants.size === 0) consumed.delete(id);
-					}
+		// cannot intercept a legitimate queued grant. Grants are session-scoped
+		// and only minted by /work for that session, so no agent-kind check is
+		// needed (and the host agent identity contract is not relied on).
+		const nonces = grantNonces(prompt);
+		if (nonces.length > 1) {
+			// A batched prompt cannot be bound to multiple distinct scopes.
+			// Consume and invalidate every nonce so none can be replayed
+			// individually, then fail closed: keep the turn blocked so no
+			// task/write runs as an unrestricted fallback.
+			for (const nonce of nonces) {
+				takeGrant(id, nonce);
+				const grants = consumed.get(id);
+				if (grants) {
+					grants.delete(nonce);
+					if (grants.size === 0) consumed.delete(id);
 				}
-				const wasBlocked = sessions.get(id)?.blockedReason === "multi-grant";
-				sessions.set(id, { scope: [], blockedReason: "multi-grant" });
-				rebindable.delete(id);
-				if (!wasBlocked) {
-					ctx.ui?.notify?.(
-						"work-mode: multiple /work grants in one prompt — batch rejected (fail closed); task/write blocked for this prompt",
-						"warning",
-					);
-				}
-				return;
 			}
-			if (nonces.length === 1) {
-				const grant = takeGrant(id, nonces[0]!);
-				if (grant) {
-					sessions.set(id, { scope: grant.scope });
-					rebindable.set(id, { grant: nonces[0]! });
-				} else {
-					// Unknown, forged, expired, or spent grant nonce: fail closed.
+			const wasBlocked = sessions.get(id)?.blockedReason === "multi-grant";
+			sessions.set(id, { scope: [], blockedReason: "multi-grant" });
+			rebindable.delete(id);
+			if (!wasBlocked) {
+				ctx.ui?.notify?.(
+					"work-mode: multiple /work grants in one prompt — batch rejected (fail closed); task/write blocked for this prompt",
+					"warning",
+				);
+			}
+			return;
+		}
+		if (nonces.length === 1) {
+			const grant = takeGrant(id, nonces[0]!);
+			if (grant) {
+				sessions.set(id, { scope: grant.scope });
+				rebindable.set(id, { grant: nonces[0]! });
+			} else {
+				// Unknown, forged, expired, or spent grant nonce: fail closed at a
+				// genuine turn boundary. During an active run, preserve the current
+				// scope (do not clear before the true boundary check) while rejecting
+				// the stale/forged rebind.
+				const activeRun = (turnActive.has(id) || agentRunActive.has(id)) && ctx.isIdle?.() !== true;
+				if (!activeRun) {
 					sessions.delete(id);
 					rebindable.delete(id);
 					ctx.ui?.notify?.(
@@ -1153,8 +1229,8 @@ export default function workModeGuard(pi: ExtensionAPI) {
 						"warning",
 					);
 				}
-				return;
 			}
+			return;
 		}
 
 		const marker = markerState(prompt);
@@ -1165,8 +1241,14 @@ export default function workModeGuard(pi: ExtensionAPI) {
 				// turn_start) re-binds idempotently; turn_start spends it.
 				rebindable.set(id, { marker: marker.nonce ?? undefined });
 			} else {
-				sessions.delete(id); // unknown, forged, or spent marker: no grant
-				rebindable.delete(id);
+				// Unknown, forged, or spent marker: reject the rebind. At a genuine
+				// turn boundary fail closed by clearing scope; during an active run
+				// preserve the current scope until the true boundary check.
+				const activeRun = (turnActive.has(id) || agentRunActive.has(id)) && ctx.isIdle?.() !== true;
+				if (!activeRun) {
+					sessions.delete(id);
+					rebindable.delete(id);
+				}
 			}
 			return;
 		}
@@ -1242,7 +1324,18 @@ export default function workModeGuard(pi: ExtensionAPI) {
 			// Marker hygiene runs in every turn: a forged marker must never
 			// reach a child prompt, and an authorized turn stamps a nonce.
 			if (state || containsMarker(input)) {
-				return { input: rewriteTaskInput(input, state) };
+				const revised = rewriteTaskInput(input, state);
+				// OMP 19.8.9 reads in-place event.input mutation; 19.8.6 also applies
+				// the returned input. Do both so delegated children receive the scoped
+				// stripped prompt on either host.
+				if (event.input && typeof event.input === "object" && !Array.isArray(event.input)) {
+					const target = event.input as Record<string, unknown>;
+					for (const key of Object.keys(target)) delete target[key];
+					Object.assign(target, revised);
+				} else {
+					(event as { input?: unknown }).input = revised;
+				}
+				return { input: revised };
 			}
 			return;
 		}
