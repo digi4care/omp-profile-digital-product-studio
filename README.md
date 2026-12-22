@@ -37,22 +37,27 @@ automatic routing), bounded delegation depth, and advisors off by default
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
   tests or product direction. It owns the mechanics of VCS and issue-tracker
-  hygiene, not the consequential state: remote-visible actions run only under
-  task-scoped preauthorization naming each action, and merging, closing,
-  releasing, deploying, and messaging real users are decided by the user
-  beforehand.
-- **Quality / QA:** verifies assigned acceptance criteria and reports
-  evidence, gaps, and residual uncertainty. It owns the hard end-to-end
-  gate — the complete relevant flow across every impacted surface and layer —
-  and work with missing, incomplete, failed, blocked, or flaky evidence is
-  reported as not done, never as a pass. Engineering is instructed to submit
-  every implementation for independent QA review before Main integration and
-  final approval; QA's review and handoff guidance is prompt-level, not
+  hygiene on a task branch, not the consequential state: remote-visible
+  actions run only under task-scoped preauthorization naming each action, and
+  agents never execute merges — merging, closing, releasing, deploying, and
+  messaging real users are decided by the user beforehand. Acting as advisory
+  Git-Steward, Engineering answers at most one Main-routed consult per task on
+  branch/worktree, dirty-work preservation, or patch integration (advisory
+  only, no new agent or authorization; unresolved questions escalate to Main).
+- **Quality / QA:** independently verifies assigned acceptance criteria and
+  reports evidence, gaps, and residual uncertainty. It owns the hard
+  end-to-end gate — the complete relevant flow across every impacted surface
+  and layer — and work with missing, incomplete, failed, blocked, or flaky
+  evidence is reported as not done, never as a pass. Engineering is instructed
+  to submit every implementation for independent QA review before Main
+  integration and final review; relevant changes after QA require
+  re-verification. QA's review and handoff guidance is prompt-level, not
   runtime-enforced.
 - **Design:** defines user flows, information architecture, interaction
   patterns, prototypes, and visual direction.
-- **Content:** writes and edits documentation and product copy against the
-  approved brief.
+- **Content:** writes and edits policy text (`agent/`), `README.md`,
+  `CHANGELOG.md`, documentation, and product copy against the approved brief,
+  staging only named Content-owned paths.
 - **Marketing:** handles market/customer research, positioning, channels,
   campaign goals, and measurement based on approved Product & Strategy
   direction.
@@ -77,7 +82,9 @@ independent lead slices may run in parallel (`agent/AGENTS.md`,
 Leads are configured to spawn `task` and `scout` only within their own domain.
 The shared rules instruct task workers to be leaves; the depth cap bounds the
 intended main → lead → worker path. Since OMP does not enforce lead-only
-routing, a direct generic-task bypass can alter that topology (see Soft limit).
+routing, a direct small-request answer can bypass a lead (see Soft limit);
+cross-domain first-hop dispatch must still name the relevant configured
+domain leads.
 Main integrates cross-domain results and performs the final review
 (`agent/RULES.md`, `agent/agents/`).
 
@@ -92,11 +99,12 @@ session reconciles the evidence and checks for unapproved scope
 (`agent/RULES.md`, `agent/skills/domain-lead-delegation/`).
 
 **Soft limit:** semantic routing is instruction-driven, not guaranteed by a
-hook. The accepted, disclosed deviations are that the main session may answer
-a small domain request directly instead of routing it, and that a lead may be
-bypassed by direct generic-task delegation, which can alter the intended
-main → domain lead → leaf-worker topology (`agent/AGENTS.md`). The profile
-reports actual routing honestly rather than claiming the route was guaranteed.
+hook. The accepted, disclosed deviation is that the main session may answer
+a small domain request directly instead of routing it. Direct generic-task
+delegation from main is not an accepted cross-domain route: first-hop
+dispatch must name the relevant configured domain leads (`agent/AGENTS.md`).
+The profile reports actual routing honestly rather than claiming the route
+was guaranteed.
 
 ## Advisors
 
@@ -135,9 +143,39 @@ advisors are off after an update unless the effective config confirms it.
 - The user owns product direction and scope decisions; agents do not approve
   those decisions on the user's behalf.
 
+### Repository write gate
+
+- Read-only repository inspection is allowed on any branch. Every AI
+  repository write requires a task branch: default and protected branches are
+  read-only for AI writes, with no path-disjoint write exception. Protected
+  means the default branch, branches under user or remote protection rules,
+  and branches the user designates; when protection status is unknown or
+  unobservable, treat the branch as protected and confirm the task branch
+  first — no agent-side check proves a branch is writable.
+- A short preflight runs before each repository write: branch/worktree,
+  status/diff, named task-owned paths, and task-scoped authorization. Dirty
+  and untracked user work stays untouched; selective staging, QA verification,
+  and commit are separate steps.
+- Task-worker briefs repeat the gate. Workers do not assume context-file
+  inheritance and pause/escalate if required rules or branch/authorization
+  context is missing.
+- Parallel writers may work on the same task branch when writing only
+  distinct task-owned paths, leaving default/protected refs and pre-existing
+  user files untouched. A shared checkout has a single staging index, so
+  writers sharing one checkout either work in separate worktrees or serialize
+  all staging and committing through a single integrator. Patch integration
+  targets only the task-branch parent, and agents never merge. The package
+  version (`config.yml`) and matching `CHANGELOG.md` entry are included in
+  the staged revision QA verifies; relevant changes after QA require
+  re-verification.
+- Status and recovery distinguish worktree, staging, commit, push, PR, and
+  merge, with stop-and-preserve on uncertainty. AI review is not human GitHub
+  review/approval.
+
 These boundaries are defined in `agent/AGENTS.md`, `agent/RULES.md`, and the
 domain agent definitions in `agent/agents/`. They are prompt-level
-instructions; OMP does not enforce them technically.
+instructions; OMP does not enforce them technically, and patch-merge or guard
+settings are not general sandbox guarantees.
 
 ## Scoped work mode (`/work`)
 
@@ -256,18 +294,21 @@ the exact version an update installs.
 ## Limits
 
 - Semantic routing is instruction-driven best effort, not enforced by a
-  hook: the main session may answer a small domain request directly, and a
-  lead may be bypassed by direct generic-task delegation, which can alter
-  the intended main → domain lead → leaf-worker topology
-  (`agent/AGENTS.md`).
+  hook: the main session may answer a small domain request directly, while
+  cross-domain first-hop dispatch must name the relevant configured domain
+  leads rather than generic leaf agents (`agent/AGENTS.md`).
 - The profile leaves product direction and scope decisions to the user; agents
   do not approve those decisions on the user's behalf (`agent/RULES.md`).
 - Subagent spawning is bounded to main → domain lead → leaf worker by
   `task.maxRecursionDepth` in `agent/config.yml`.
 - Model routes in `agent/config.yml` are machine-specific; adjust them when
   applying the overlay on another machine.
-- Worktree isolation applies only when an assignment explicitly requests it
-  (`agent/config.yml`).
+- OMP task isolation (`task.isolation` in `agent/config.yml`) applies only
+  when an assignment explicitly requests isolated work; the mandatory
+  task-branch rule and the parallel-writer rule (distinct task-owned paths
+  plus separate worktrees or serialized staging/commit by one integrator)
+  are prompt-level workflow rules, not automatic worktree creation or index
+  locking.
 - The profile does not replace the user's full OMP configuration; its
   `agent/config.yml` is an overlay.
 - The `/work` extension is an opt-in local file-write guard only; prompts
@@ -281,8 +322,8 @@ the exact version an update installs.
 |---|---|
 | [`config.yml`](config.yml) | Package manifest: name, version, description, `installable: true` |
 | [`CHANGELOG.md`](CHANGELOG.md) | Package version history |
-| [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, honest reporting |
-| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, evidence honesty, approval tiers, opt-in `/work` write scope, done-means-evidenced |
+| [`agent/AGENTS.md`](agent/AGENTS.md) | Top-level main-session context: intent preservation, routing through leads, coordination, repository write preflight and advisory Git-Steward routing, honest reporting |
+| [`agent/RULES.md`](agent/RULES.md) | Shared cross-agent constraints: user authority, scope, delegation hierarchy, repository write gate, evidence honesty, approval tiers, opt-in `/work` write scope, done-means-evidenced |
 | [`agent/PERSONALITY.md`](agent/PERSONALITY.md) | Main-session communication style: concise, accessible voice and calibrated two-way understanding checks (style only; not worker-facing rules) |
 | [`agent/config.yml`](agent/config.yml) | Installed OMP overlay: `extensions` registration of the `/work` write-scope guard, task settings, fresh-install advisor default-off, and model roles; updates preserve user-managed config |
 | [`agent/extensions/work-mode-guard.ts`](agent/extensions/work-mode-guard.ts) | Opt-in `/work` per-turn `edit`/`write` path-scope guard for the admitted turn and delegated `task` children |

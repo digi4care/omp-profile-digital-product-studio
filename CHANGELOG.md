@@ -32,6 +32,62 @@ update must merge the new `extensions:` entry to activate the extension. The
 guard does not path-confine `bash`, GitHub/MCP, or other external tools and
 does not replace OMP approvals or remote-action authorization rules.
 
+## [3.5.0] - 2026-12-22
+
+### Changed
+
+- Every AI repository write now requires a task branch; default and protected
+  branches are read-only for AI writes, with no path-disjoint write exception.
+  Read-only inspection remains allowed on any branch. Protected branches are
+  the default branch (e.g. `main`/`master`), branches under user or remote
+  protection rules, and branches the user designates; when protection status
+  is unknown or unobservable, agents treat the branch as protected and confirm
+  the task branch first — no agent-side check proves a branch writable, and no
+  Git-side enforcement is implied.
+- Added a short, task-specific preflight before each repository write
+  (branch/worktree, status/diff, named task-owned paths, and authorization),
+  preserving dirty and untracked user work and keeping selective staging,
+  QA verification, and commit separate.
+- Task-worker briefs repeat the write gate; workers do not assume context-file
+  inheritance and must pause and escalate when required rules, branch/worktree,
+  or authorization context is missing or uncertain.
+- Parallel writers on the same task branch write only distinct task-owned
+  paths and leave default/protected refs and pre-existing user files
+  untouched; because a shared checkout has a single staging index, writers
+  sharing one checkout either use separate worktrees or serialize all staging
+  and committing through a single integrator. Patch integration targets only
+  the task-branch parent, and agents never execute merges.
+- Engineering lead fills an advisory-only Git-Steward role: at most one consult
+  routed through Main, creating no new agent or authorization; unresolved
+  issues escalate to Main without blocking unrelated non-overlapping work.
+- Engineering selects, reuses, or creates the task branch for an
+  implementation slice under the repository's branching and naming
+  conventions, reusing an assigned or existing task branch when one is
+  designated.
+- Clarified package-version ownership and handoff: Engineering owns the
+  repository-root `config.yml` version metadata and hands the exact bumped
+  version to Content, which authors the matching `CHANGELOG.md` entry.
+- Clarified policy-text ownership: Content authors all policy, `README.md`,
+  and `CHANGELOG.md` text; Engineering supplies technical facts and performs
+  only the package-version metadata change, and QA owns independent
+  verification.
+- Clarified that AI review is not human GitHub review/approval; the package
+  version (`config.yml`) and matching `CHANGELOG.md` entry are included in the
+  staged revision QA verifies, and relevant changes after QA require
+  re-verification. Status and recovery rules distinguish worktree, staging,
+  commit, push, PR, and merge with stop/preserve instructions.
+- Required main's first-hop dispatch for a cross-domain request to name the
+  configured relevant domain leads rather than generic leaf agents; generic
+  `task` workers may be dispatched only by a domain lead within its domain,
+  and an unavailable required lead is escalated instead of substituted. The
+  2026-12-21 verification run observed this named-lead handoff only under an
+  explicitly instructed continuation; unprompted first-hop routing remains
+  NOT VERIFIED (see
+  `docs/domain-lead-orchestration-verification-results.md`).
+
+All changes are prompt-level instructions; no hooks, runtime enforcement,
+automatic worktrees, or automatic commits, pushes, or PRs were added.
+
 ## [3.4.0] - 2026-12-17
 
 ### Added

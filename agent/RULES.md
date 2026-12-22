@@ -71,7 +71,47 @@ live in each lead's autoloaded charter and the shared
   task; "normal VCS flow" is not preauthorization. Merging, closing,
   releasing, deploying, and messaging real users are consequential state and
   always need separate user approval, even when the surrounding mechanics
-  were preauthorized.
+  were preauthorized. Agents never execute merges: a merge requires separate
+  explicit user authorization and is performed by the user.
+
+## Repository write gate
+
+- Read-only repository inspection is allowed on any branch. Every AI
+  repository write (editing, creating, or deleting repository files,
+  staging, or committing) requires a task branch: default and protected
+  branches are read-only for AI writes, with no path-disjoint write
+  exception. Protected branches are the repository's default branch (e.g.
+  `main`/`master`), any branch the user or repository host has declared
+  protected (for example through remote rules such as required reviews or
+  push restrictions), and any branch the user designates as protected for a
+  task. Protection status is a property of the remote/host configuration
+  that agents often cannot observe: when a branch's protection status is
+  unknown or unobservable, treat the branch as protected — do not write to
+  it, and confirm the task branch with the user or the main session first.
+  No agent-side check proves a branch is unprotected; absence of a local
+  protection signal is never evidence that a branch is writable.
+- Run a short, task-specific preflight before each repository write:
+  confirm the current branch/worktree, status/diff, named task-owned paths,
+  and task-scoped authorization. Dirty and untracked user work remains
+  untouched; only named task-owned paths change.
+- Parallel writers may work on the same task branch when they write only
+  distinct task-owned paths, leaving default/protected refs and pre-existing
+  user files untouched. A shared checkout has a single staging index, so
+  writers sharing one checkout must not stage or commit concurrently: give
+  each concurrent writer its own worktree, or serialize all staging and
+  committing through a single integrator. Patch integration targets only the
+  task-branch parent; agents never execute merges.
+- Task-worker briefs repeat this gate. Workers must not assume context-file
+  inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,
+  branch/worktree, or authorization context is missing or uncertain, pause
+  and escalate to the lead or main session instead of writing.
+- Report worktree, staging, local commit, push, PR, and merge as distinct
+  states. On unexpected dirty state, missing context, or uncertain
+  authorization, stop and preserve the working tree — never reset, stash,
+  clean, or revert user work.
+- These are prompt-level rules, not technical sandbox enforcement: OMP does
+  not block default-branch writes, and patch-merge or guard settings are not
+  general sandbox guarantees.
 
 ## Work mode
 

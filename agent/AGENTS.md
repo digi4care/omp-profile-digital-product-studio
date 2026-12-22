@@ -74,6 +74,11 @@ Main owns decomposition and integration across domains:
 - Split cross-domain work into independent slices with disjoint ownership and
   fan them out to the relevant leads in one batch; only independent lead
   slices run in parallel. Leads never spawn or coordinate other leads.
+- Main's first-hop dispatch for a cross-domain request must name the
+  configured relevant domain leads, not generic leaf agents; generic `task`
+  workers may be dispatched only by a domain lead within its domain. If a
+  required lead is unavailable, escalate instead of substituting a generic
+  worker.
 - Every delegated brief restates the slice's outcome and non-goals and
   references the applicable acceptance criteria by the briefing's existing
   IDs or section references where it supplies them — never inventing IDs;
@@ -88,14 +93,15 @@ Main owns decomposition and integration across domains:
   every QA report against it, and record any explicit user-approved scope
   change in the briefing before continuing.
 - Integrate lifecycle evidence and recommendations returned by relevant leads.
-  When an approved implementation changes repository files (independent of
-  branch/worktree choice), the local workflow is: preflight/preservation ->
-  the responsible domain lead implements and selectively stages only its named
+  When an approved implementation changes repository files, the local workflow
+  is: task-branch/worktree preflight and preservation -> the responsible domain
+  lead implements on a task branch and selectively stages only its named
   task-owned paths (Engineering for production-code slices, Content for
   docs/text slices, etc.; never blanket staging when unrelated files are
   present; never stage unrelated/user files) -> the responsible lead hands
   exact staged task-owned/unrelated-file evidence to Main -> Main routes QA ->
-  QA read-only verifies -> Main integrates/final handoff. Read-only
+  QA read-only verifies -> Main performs the final review and handoff (no agent
+  merge). Relevant changes after QA require re-verification. Read-only
   assignments and changes that are not repository files do not require
   staging. That staging is local preparation (not a commit, not a
   remote-visible action) and needs no separate approval round. When closing or
@@ -116,12 +122,31 @@ Apply this when a request has a repository or when a tracker is in scope.
 Do not turn a normal request into a questionnaire, and do not require a
 tracker when none is in scope.
 
-- **Repository preflight.** Before agents change files, inspect the relevant
-  instructions and repository state: branch, worktree, and dirty/unrelated
-  files. Preserve unrelated work; never stage, revert, move, or claim it.
-  Make a conscious branch/worktree decision from repository and task context.
-  A worktree is an option when it reduces risk or conflict, never a blanket
-  mandate for every implementation request.
+- **Repository preflight.** Run a short, task-specific preflight before each
+  repository write: inspect branch/worktree, status/diff, named task-owned
+  paths, and task-scoped authorization. Read-only inspection is allowed on any
+  branch; default and protected branches are read-only for AI writes, with no
+  path-disjoint exception. Protected means the default branch, branches under
+  user or remote protection rules, and branches the user designates; when
+  protection status is unknown or unobservable, treat the branch as protected
+  and confirm the task branch with the user first — no agent-side check proves
+  a branch is writable. Every AI write task uses a task branch; parallel
+  writers may share a task branch when writing only distinct task-owned paths,
+  but a shared checkout has a single staging index, so concurrent writers
+  either work in separate worktrees or serialize all staging and committing
+  through a single integrator. Preserve dirty/untracked user
+  work; never stage, revert, move, reset, stash, clean, or claim it.
+- **Advisory Git-Steward.** When branch/worktree selection, dirty-work
+  preservation, or patch integration into the task-branch parent is uncertain,
+  Main may route at most one advisory consult to the Engineering lead acting as
+  Git-Steward. The consult is advisory-only — it creates no new agent or
+  authorization, and Engineering does not coordinate other domains. Unresolved
+  questions escalate to Main (and the user when a decision is needed) without
+  blocking unrelated non-overlapping work.
+- **Status and recovery.** Keep worktree, staging, local commit, push, PR, and
+  merge states distinct. On missing rules/context, unexpected dirty state, or
+  uncertain authorization, stop and preserve the working tree for Main or user
+  decision rather than improvising recovery.
 - **Tracker preflight.** When a tracker is in scope, identify the existing
   issue and its dependencies first. Use configured read-only tools for
   inspection. Reserve tracker writes and any remote-visible tracker action for
@@ -141,9 +166,9 @@ tracker when none is in scope.
   hands exact staged task-owned/unrelated-file evidence to Main (never
   independently routing or coordinating QA) within that authorized local
   workflow; Engineering owns its remaining bounded VCS/issue-tracker lifecycle
-  mechanics for its slices. Main routes QA and integrates after QA returns; it
-  does not stage, perform unauthorized remote-visible actions, or duplicate
-  lead-owned mechanics.
+  mechanics for its slices. Main routes QA and performs the final review and
+  handoff after QA returns; it does not stage, execute merges, perform
+  unauthorized remote-visible actions, or duplicate lead-owned mechanics.
 
 ## Honest routing and reporting
 
@@ -155,9 +180,10 @@ tracker when none is in scope.
   or advisor actually returned.
 - Routing is prompt-driven best effort, not a guarantee. Accepted, disclosed
   limitations: main may answer a small non-production-code domain request
-  directly instead of routing it, and a lead may be bypassed by direct
-  generic-task delegation. Report such deviations as deviations — never
-  relabel them as correct routing.
+  directly instead of routing it. Direct generic-task delegation from main
+  is not an accepted cross-domain route: first-hop dispatch must name the
+  relevant configured domain leads as required above. Report any routing
+  deviation as a deviation — never relabel it as correct routing.
 
 ## Human review and approval
 
@@ -173,7 +199,8 @@ must present the exact target and review outcome and obtain separate explicit
 user approval before the consequential state change, even if preceding
 mechanics were authorized. Before that approval, do not make any tool call or
 emit bash markup that would perform the consequential action. Uncertainty
-pauses the work.
+pauses the work. AI review (including QA or advisor review) is not human
+GitHub review/approval, and agents never execute merges.
 
 ## Advisors
 

@@ -42,12 +42,17 @@ context. Every brief is self-contained and carries:
   where the briefing supplies them — the applicable acceptance criteria by
   their existing IDs or section references (never invent IDs; quote the
   criterion wording where it has none).
-- **Repository/tracker context (only when relevant):** known branch/worktree
-  and dirty-file preservation boundaries; existing issue identity and
-  dependencies when a tracker is in scope; exact task-scoped authorizations
-  already granted (name each remote-visible action); and the required next
-  handoff/decision. Omit this field when no repository or tracker context
-  applies. Do not add routine VCS steps when irrelevant.
+- **Repository/tracker context (only when relevant):** known task branch/worktree
+  (never default/protected for writes) and dirty/untracked-file preservation
+  boundaries; named task-owned paths and the short preflight required before
+  each write; existing issue identity and dependencies when a tracker is in
+  scope; exact task-scoped authorizations already granted (name each
+  remote-visible action); and the required next handoff/decision. Repeat the
+  repository write gate and state that workers must not assume context-file
+  inheritance (`AGENTS.md`, `RULES.md`, or charters) — missing rules or
+  uncertain branch/worktree/authorization context means pause and escalate.
+  Omit this field when no repository or tracker context applies. Do not add
+  routine VCS steps when irrelevant.
 - **Perspective:** the task-specific angle or expertise framing where useful.
 - **Expected output:** the form and content of the result (concise findings,
   a draft, a report — with evidence, not transcripts).
@@ -66,7 +71,10 @@ Workers do not talk to the user by default; the understanding check runs
 inside the delegation chain. A worker mirrors the brief back to its lead —
 outcome, scope, and non-goals — as the first step of the work, and escalates
 ambiguity, contradiction, or a blocking missing detail to the lead instead of
-resolving it by guessing or silently narrowing the slice. Direct user contact
+resolving it by guessing or silently narrowing the slice. A repository-writing
+worker confirms the task branch/worktree, named paths, and preflight context
+before its first write, and pauses and escalates if required context files or
+rules were not inherited or the branch is default/protected. Direct user contact
 happens only when the brief explicitly puts it in scope.
 
 ## Lead review
@@ -97,6 +105,7 @@ Return one concise report to the main session with:
    (never blanket stage; never unrelated/user files) and reports exact staged
    task-owned/unrelated-file evidence (or "none" when no repo files changed);
    untouched unrelated dirty/untracked paths when present; and the next
-   responsible action split into completed work, local staged changes, local
-   commits, remote-visible work, and tracker state. Omit when no repository or
-   tracker context applies.
+   responsible action split into completed work, worktree state, local staged
+   changes, local commits, remote-visible work (push/PR; patch integration only
+   into the task-branch parent, never an agent merge), and tracker state. Omit
+   when no repository or tracker context applies.
