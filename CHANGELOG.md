@@ -5,6 +5,33 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.0] - 2026-12-22
+
+### Added
+
+- Added an opt-in work-mode extension (`agent/extensions/work-mode-guard.ts`),
+  registered through `extensions:` in `agent/config.yml`. Prompts without an
+  exact leading `/work` token keep normal OMP behavior.
+  `/work paths=<comma-separated workspace-relative file paths> <task>` scopes
+  local `edit`/`write` calls for that admitted turn — and delegated `task`
+  children — to exactly the listed files; bare `/work <task>` enables work
+  mode with no file-write scope.
+- Malformed `/work` directives (an empty or malformed `paths=` list, an
+  out-of-workspace path, or a missing task) are rejected at submission instead
+  of running unscoped. Scopes bind at prompt admission via one-use grant or
+  child nonces, validate canonical paths (resolving final and parent
+  symlinks) against the workspace and declared scope, and fail closed on
+  out-of-scope, out-of-workspace, or unresolvable targets.
+- Added focused Bun tests (`tests/work-mode-guard.test.ts`), a CI job in
+  `.github/workflows/profile-package.yml`, a maintainer release checklist
+  (`docs/RELEASE-CHECKLIST.md`), and opt-in `/work` documentation in
+  `README.md` and `agent/RULES.md`.
+
+Existing installations whose user-edited `agent/config.yml` is preserved on
+update must merge the new `extensions:` entry to activate the extension. The
+guard does not path-confine `bash`, GitHub/MCP, or other external tools and
+does not replace OMP approvals or remote-action authorization rules.
+
 ## [3.5.0] - 2026-12-22
 
 ### Changed
