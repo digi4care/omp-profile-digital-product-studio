@@ -93,8 +93,8 @@ live in each lead's autoloaded charter and the shared
   protection signal is never evidence that a branch is writable.
 - Branch identity follows the work item: use the task/story ID for a leaf item,
   or the epic ID only when work is directly scoped to that epic. Give each
-  independently deliverable item its own branch; do not combine sibling tasks
-  on an epic branch unless the user explicitly requests it. Follow the repo's
+  independently deliverable item its own branch; never combine sibling tasks
+  on an epic branch. Follow the repo's
   naming convention and include the work-item ID (for example,
   `feat/<id>-<slug>`). Reuse only a branch with matching work-item scope. If its
   worktree is dirty, preserve it and continue from a known clean commit in a
