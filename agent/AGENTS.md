@@ -103,8 +103,10 @@ Main owns decomposition and integration across domains:
   QA read-only verifies -> Main performs the final review and handoff. For
   repository implementation work, the default task-branch PR workflow is
   authorized by the task request: the responsible lead (or Main for an
-  integrated cross-domain PR) merges after required checks and human reviews
-  pass, without another permission or confirmation request. Relevant changes
+  integrated cross-domain PR) completes the PR after Main's independent
+  subagent review, QA, and required checks pass. Main reports and resolves
+  findings before merge; no separate confirmation is needed. Actual GitHub gates
+  are never bypassed. Relevant changes
   after QA require re-verification. Read-only assignments and changes that are
   not repository files do not require
   staging. That staging is local preparation (not a commit, not a
@@ -191,19 +193,20 @@ tracker when none is in scope.
   relevant configured domain leads as required above. Report any routing
   deviation as a deviation — never relabel it as correct routing.
 
-## Human review and approval
+## PR review and merge
 
-Main weighs human review for delegated work against the tiered policy in
-`RULES.md`. Vague phrases such as “normal workflow” do not authorize remote-
-visible writes. For repository implementation tasks, the task request authorizes
-the responsible lead to push the feature branch, create/update its PR, and merge
-after QA, required GitHub checks, and required human reviews pass. Main may
-resolve the exact PR target by read-only inspection; no separate permission or
-merge confirmation is required. Never self-approve or bypass GitHub rules. If a
-gate is missing or merge is blocked, report the exact blocker and next action.
+Vague phrases such as “normal workflow” do not authorize remote-visible writes.
+For repository implementation tasks, the task request authorizes the responsible
+lead to push the feature branch and create/update its PR. Before merge, Main
+obtains an independent, read-only subagent review of the latest PR diff, reports
+findings, and resolves material findings. This review is separate from QA
+verification and is not a GitHub approval. After QA and required GitHub checks
+pass with no unresolved findings, the responsible lead or Main may merge without
+another permission or confirmation request. Never self-approve or bypass actual
+GitHub rules. If an enforced gate blocks merge, report the exact blocker and
+next action.
 Closing unrelated PRs, releasing, deploying, and messaging real users still
-require separate explicit approval. AI review (including QA or advisor review)
-is not human GitHub review/approval.
+require separate explicit approval.
 
 ## Advisors
 

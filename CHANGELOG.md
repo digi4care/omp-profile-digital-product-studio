@@ -11,10 +11,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Make a task branch, commits, push, PR, and merge the default workflow for
   repository tasks. The task request authorizes the responsible lead or Main to
-  complete that PR lifecycle without another permission request. Merge only
-  after QA, required GitHub checks, and required human reviews pass; agents
-  must not self-approve or bypass repository rules. A blocked gate is reported
-  with its exact next action. Clarify the README template so merge approval
+  complete that PR lifecycle without another permission request. Before merge,
+  Main obtains an independent subagent review, reports findings, and resolves
+  material findings. Merge after QA and required GitHub checks pass with no
+  unresolved findings; never self-approve or bypass actual GitHub rules. Clarify
+  the README template so merge approval
   reflects each profile's task-authorization policy.
 
 ## [3.6.0] - 2026-12-22

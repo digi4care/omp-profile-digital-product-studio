@@ -32,15 +32,18 @@ automatic routing), bounded delegation depth, and advisors off by default
   understanding check with the user, routes domain requests through the
   leads, coordinates cross-domain work, and integrates and reviews results.
   For repository tasks, the responsible lead (or Main for an integrated
-  cross-domain PR) completes the default branch/PR workflow and merges after
-  required checks and human reviews pass; no separate confirmation is needed.
+  cross-domain PR) completes the branch/PR workflow. Main obtains an independent
+  subagent review, reports and resolves findings, then merges after QA and
+  required checks pass; no separate confirmation is needed. Actual GitHub gates
+  are never bypassed.
 - **Product & Strategy:** turns new product ideas, strategic questions, and
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
   tests or product direction. It owns VCS and issue-tracker hygiene on a task
   branch. The default task workflow authorizes its branch push, PR
-  creation/update, and merge after required checks and human reviews pass; no
-  separate permission or confirmation is needed. Agents never bypass GitHub
+  creation/update, and merge after QA, independent subagent PR review, and
+  required checks pass; no separate permission or confirmation is needed. Main
+  reports and resolves review findings before merge. Agents never bypass GitHub
   rules or self-approve. Closing unrelated PRs, releasing, deploying, and
   messaging real users still require separate approval. Acting as advisory
   Git-Steward, Engineering answers at most one Main-routed consult per task on
@@ -130,10 +133,13 @@ advisors are off after an update unless the effective config confirms it.
 - The default repository-task workflow is a task branch, commits, push, PR,
   and merge to the intended base. The task request authorizes those
   task-scoped actions; no separate permission or merge confirmation is needed.
-  Merge only after QA, required GitHub checks, and required human reviews pass.
-  Agents never self-approve or bypass branch rules, required reviews, checks,
-  or merge queues. If a gate blocks merging, report the exact blocker and next
-  action. The user may explicitly request local-only work or withhold a remote
+  Before merge, Main obtains an independent, read-only subagent review of the
+  latest PR diff, reports its findings, and resolves material findings. Merge
+  after QA and required GitHub checks pass with no unresolved review findings;
+  no extra confirmation is needed. Never self-approve or bypass actual branch
+  rules, required reviews, checks, or merge queues. If an enforced gate blocks
+  merging, report the exact blocker and next action. The user may explicitly
+  request local-only work or withhold a remote
   step. Closing unrelated PRs, releasing, deploying, and messaging real users
   still require separate approval.
 - Nothing is done, working, or safe without executed, passing evidence in the

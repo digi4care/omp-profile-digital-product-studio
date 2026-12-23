@@ -108,7 +108,9 @@ Return one concise report to the main session with:
    responsible action split into completed work, worktree state, local staged
    changes, local commits, remote-visible work (push/PR/merge) and tracker
    state. OMP patch integration into a task-branch parent is distinct from a
-   GitHub PR merge; the default repository-task workflow authorizes the lead
-   to merge after required checks/reviews pass, unless the user withheld that
-   step. Omit
+   GitHub PR merge; the default task workflow authorizes PR completion. Before
+   merge, Main obtains an independent, read-only subagent review of the latest
+   PR diff, reports findings, and resolves material findings; merge after QA and
+   required checks pass with no unresolved findings. Never bypass actual GitHub
+   rules. Omit
    when no repository or tracker context applies.

@@ -64,10 +64,13 @@ live in each lead's autoloaded charter and the shared
   the intended base. The task request authorizes those task-scoped steps; do
   not ask for separate permission or a second merge confirmation. The user may
   explicitly request local-only work or withhold a remote step.
-- Complete the task PR merge only after QA, required GitHub checks, and required
-  human reviews pass. Never self-approve or bypass a required review, check,
-  branch rule, or merge queue. If a gate is missing or GitHub blocks the merge,
-  report the exact blocker and next action. This default workflow does not
+- Before merging, Main obtains an independent, read-only subagent review of the
+  latest PR diff, reports its findings, and resolves every material finding.
+  Merge after QA and required GitHub checks pass and no review findings remain
+  unresolved; do not ask for a separate merge confirmation. Never self-approve
+  or bypass an actual GitHub review, check, branch rule, or merge queue. If an
+  enforced gate blocks merge, report the exact blocker and next action. This
+  default workflow does not
   authorize closing other PRs, releasing, deploying, or messaging real users;
   those still need separate user authorization.
 
