@@ -5,6 +5,19 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.7.0] - 2026-12-23
+
+### Changed
+
+- Make a task branch, commits, push, PR, and merge the default workflow for
+  repository tasks. The task request authorizes the responsible lead or Main to
+  complete that PR lifecycle without another permission request. Before merge,
+  Main obtains an independent subagent review, reports findings, and resolves
+  material findings. Merge after QA and required GitHub checks pass with no
+  unresolved findings; never self-approve or bypass actual GitHub rules. Clarify
+  the README template so merge approval
+  reflects each profile's task-authorization policy.
+
 ## [3.6.0] - 2026-12-22
 
 ### Added

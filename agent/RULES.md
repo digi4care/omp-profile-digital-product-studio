@@ -58,21 +58,21 @@ live in each lead's autoloaded charter and the shared
 
 ## Approval and human review
 
-- The user may preauthorize exactly named low-risk actions in advance, with
-  their scope exactly named; anything beyond that named scope is not
-  preauthorized. Work that is high-stakes, hard to reverse, or externally
-  affecting (e.g. merges, release publication, deploys, payments, tooling
-  changes, messages to real users) is approved by the user beforehand. When
-  unsure which tier applies, pause and ask — no agent invents or assumes an
-  exception for itself.
-- Remote-visible actions (pushing to a shared remote, opening or updating a
-  PR, writing issue comments or state changes visible to others) require
-  task-scoped explicit preauthorization naming each such action for that
-  task; "normal VCS flow" is not preauthorization. Merging, closing,
-  releasing, deploying, and messaging real users are consequential state and
-  always need separate user approval, even when the surrounding mechanics
-  were preauthorized. Agents never execute merges: a merge requires separate
-  explicit user authorization and is performed by the user.
+- The user may authorize actions within a clearly named task scope; actions
+  outside that scope are not authorized. For repository implementation tasks,
+  the default workflow is a task branch, commits, push, PR, and merge back to
+  the intended base. The task request authorizes those task-scoped steps; do
+  not ask for separate permission or a second merge confirmation. The user may
+  explicitly request local-only work or withhold a remote step.
+- Before merging, Main obtains an independent, read-only subagent review of the
+  latest PR diff, reports its findings, and resolves every material finding.
+  Merge after QA and required GitHub checks pass and no review findings remain
+  unresolved; do not ask for a separate merge confirmation. Never self-approve
+  or bypass an actual GitHub review, check, branch rule, or merge queue. If an
+  enforced gate blocks merge, report the exact blocker and next action. This
+  default workflow does not
+  authorize closing other PRs, releasing, deploying, or messaging real users;
+  those still need separate user authorization.
 
 ## Repository write gate
 
@@ -99,8 +99,10 @@ live in each lead's autoloaded charter and the shared
   user files untouched. A shared checkout has a single staging index, so
   writers sharing one checkout must not stage or commit concurrently: give
   each concurrent writer its own worktree, or serialize all staging and
-  committing through a single integrator. Patch integration targets only the
-  task-branch parent; agents never execute merges.
+  committing through a single integrator. OMP patch integration targets only
+  the task-branch parent; it is distinct from merging a GitHub PR. The
+  responsible lead or Main may execute an authorized PR merge after its gates
+  pass, without a second approval request.
 - Task-worker briefs repeat this gate. Workers must not assume context-file
   inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,
   branch/worktree, or authorization context is missing or uncertain, pause

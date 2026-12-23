@@ -58,9 +58,10 @@ implemented, not an ideal.>
 
 ## Approval boundaries
 
-<What the profile may do autonomously and what requires explicit user
-approval (scope changes, merges, external side effects, …). Cite the rule or
-config that enforces each boundary.>
+<Describe what the profile may do autonomously and what requires explicit user
+approval. Distinguish task-authorized repository steps, including any merge
+policy, from actions that always need separate approval. Cite the rule or
+config that defines each boundary.>
 
 ## Installation
 
