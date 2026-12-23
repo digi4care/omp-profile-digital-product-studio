@@ -164,6 +164,9 @@ advisors are off after an update unless the effective config confirms it.
   the branch name. Reuse only a correctly scoped branch. If its worktree is
   dirty, preserve it and continue from a verified clean commit in a separate
   task worktree only if no task output is omitted; otherwise pause.
+- At task start, record the work-item ID, branch/worktree, status, diff, and
+  untracked paths before any write. Compare later state to this baseline and
+  classify extension-created/updated files generated for the task as task output.
 - A short preflight runs before each repository write: branch/worktree,
   status/diff, named task-owned paths, and task-scoped authorization. Dirty
   and untracked user work stays untouched; selective staging, QA verification,
@@ -182,9 +185,11 @@ advisors are off after an update unless the effective config confirms it.
   reviewed branch tip. Inspect and classify dirty paths, preserve unrelated
   work, and use a clean task worktree rather than stash/reset/clean or omit task
   outputs. Recheck after review fixes and immediately before merge; never merge
-  a dirty task branch. After merge, verify no task output remains dirty; before
-  returning to the default branch, confirm no task output was left there and
-  preserve any unrelated user work without cleaning it.
+  a dirty task branch. Never remove a temporary worktree while relevant output
+  exists only locally; remove it only after confirming all task output is in the
+  PR at the reviewed head. After merge, verify no task output remains dirty;
+  before returning to default, confirm no task output was left there and
+  preserve unrelated user work without cleaning it.
   The package version (`config.yml`) and matching `CHANGELOG.md` entry are
   included in the staged revision QA verifies; relevant changes after QA require
   re-verification.

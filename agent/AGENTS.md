@@ -155,15 +155,21 @@ tracker when none is in scope.
   authorization, and Engineering does not coordinate other domains. Unresolved
   questions escalate to Main (and the user when a decision is needed) without
   blocking unrelated non-overlapping work.
+- **Task baseline.** At task start, record the work-item ID, branch/worktree,
+  status, diff, and untracked paths before any write. Compare later state to this
+  baseline; inspect and classify extension-created/updated files as task output
+  when generated for the item, not as pre-existing user work.
 - **Before PR review or merge.** Commit and push every task-owned change,
   including generated outputs. Require a clean task worktree with no staged,
   unstaged, untracked, or unpushed task changes; verify the PR head is the
   reviewed branch tip. Inspect and classify dirty paths, preserve unrelated
   user work, and use a clean task worktree rather than stash/reset/clean or
   omitting task outputs. Recheck after review fixes and immediately before
-  merge; do not merge a dirty task branch. After merge, verify no task-owned
-  dirty/untracked output remains; before returning to default, confirm no task
-  output was left there and preserve unrelated user work without cleaning it.
+  merge; do not merge a dirty task branch. Never remove a temporary worktree
+  while relevant output exists only locally; first verify all task output is
+  committed and present in the PR at the reviewed head. After merge, verify no
+  task-owned dirty/untracked output remains; before returning to default,
+  preserve unrelated user work and ensure no task output is left there.
 - **Status and recovery.** Keep work-item ID, branch, worktree, staging, local
   commit, push, PR, and merge states distinct. On missing rules/context,
   unexpected dirty state, or uncertain authorization, stop and preserve the

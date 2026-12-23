@@ -101,10 +101,13 @@ live in each lead's autoloaded charter and the shared
   separate task worktree only if no task output is omitted; otherwise pause
   rather than cleaning user work. Create a correctly scoped branch when the
   existing branch belongs to another item.
-- Run a short, task-specific preflight before each repository write:
-  confirm the current branch/worktree, status/diff, named task-owned paths,
-  and task-scoped authorization. Dirty and untracked user work remains
-  untouched; only named task-owned paths change.
+- At task start, record the work-item ID, branch/worktree, status, diff, and
+  untracked paths before any write. Compare later state to this baseline; inspect
+  and classify extension-created/updated files as task output when generated for
+  the work item, not as pre-existing user work. Run a short, task-specific
+  preflight before each repository write: confirm branch/worktree, current
+  status/diff, named task-owned paths, and authorization. Preserve pre-existing
+  unrelated user work; only named task-owned paths change.
 - Before PR review or merge, commit and push every task-owned change, including
   extension-generated outputs, and require a clean task worktree: no staged,
   unstaged, untracked, or unpushed task changes. Confirm the PR head is the
@@ -113,9 +116,11 @@ live in each lead's autoloaded charter and the shared
   reset, clean, or silent omission. Recheck cleanliness after review fixes and
   immediately before merge; any new change requires a new commit/push and
   affected re-verification. Do not merge while the task branch is dirty.
-  After merge, verify no task-owned dirty or untracked output remains. Before
-  returning to the default branch, confirm its worktree has no task output; if
-  unrelated user work is present, preserve it and do not clean it to switch.
+  After merge, verify no task-owned dirty or untracked output remains. Never
+  remove a temporary worktree while relevant output exists only locally; first
+  verify all task output is committed and present in the PR at the reviewed
+  head. Before returning to the default branch, confirm its worktree has no task
+  output; if unrelated user work is present, preserve it and do not clean it.
 - Parallel writers may work on the same task branch when they write only
   distinct task-owned paths, leaving default/protected refs and pre-existing
   user files untouched. A shared checkout has a single staging index, so
