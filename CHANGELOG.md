@@ -5,6 +5,17 @@ here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this profile package
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.8.0] - 2026-12-23
+
+### Changed
+
+- Require a branch scoped to each task/story/epic work item and record a
+  task-start baseline so generated outputs are not mistaken for pre-existing
+  work. Before PR review and merge, require a clean, committed, pushed task
+  worktree and an independent subagent review; verify the PR head, recheck after
+  fixes, and do not remove a temporary worktree until its output is in the PR.
+  Preserve unrelated user work rather than stashing or cleaning it.
+
 ## [3.7.0] - 2026-12-23
 
 ### Changed
