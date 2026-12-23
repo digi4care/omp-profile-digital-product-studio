@@ -31,16 +31,18 @@ automatic routing), bounded delegation depth, and advisors off by default
 - **Main session:** preserves the user's intent, holds the calibrated
   understanding check with the user, routes domain requests through the
   leads, coordinates cross-domain work, and integrates and reviews results.
-  It never approves consequential state — merging, closing, releasing,
-  deploying, messaging real users — on the user's behalf.
+  For repository tasks, the responsible lead (or Main for an integrated
+  cross-domain PR) completes the default branch/PR workflow and merges after
+  required checks and human reviews pass; no separate confirmation is needed.
 - **Product & Strategy:** turns new product ideas, strategic questions, and
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
-  tests or product direction. It owns the mechanics of VCS and issue-tracker
-  hygiene on a task branch, not the consequential state: remote-visible
-  actions run only under task-scoped preauthorization naming each action, and
-  agents never execute merges — merging, closing, releasing, deploying, and
-  messaging real users are decided by the user beforehand. Acting as advisory
+  tests or product direction. It owns VCS and issue-tracker hygiene on a task
+  branch. The default task workflow authorizes its branch push, PR
+  creation/update, and merge after required checks and human reviews pass; no
+  separate permission or confirmation is needed. Agents never bypass GitHub
+  rules or self-approve. Closing unrelated PRs, releasing, deploying, and
+  messaging real users still require separate approval. Acting as advisory
   Git-Steward, Engineering answers at most one Main-routed consult per task on
   branch/worktree, dirty-work preservation, or patch integration (advisory
   only, no new agent or authorization; unresolved questions escalate to Main).
@@ -125,17 +127,15 @@ advisors are off after an update unless the effective config confirms it.
   approval step.
 - The user's requested outcome and approved scope constrain the work.
   Additions beyond that scope require explicit user approval.
-- The user may preauthorize exactly named low-risk actions in advance, with
-  their scope exactly named; anything beyond the named scope is not
-  preauthorized. High-stakes, hard-to-reverse, or externally affecting work
-  is approved by the user beforehand, and uncertainty about which tier
-  applies pauses the work.
-- Remote-visible actions — pushing to a shared remote, opening or updating a
-  PR, issue comments or state changes visible to others — require
-  task-scoped explicit preauthorization naming each such action; "normal VCS
-  flow" is not preauthorization. Merging, closing, releasing, deploying, and
-  messaging real users are consequential state and always need separate user
-  approval, even when the surrounding mechanics were preauthorized.
+- The default repository-task workflow is a task branch, commits, push, PR,
+  and merge to the intended base. The task request authorizes those
+  task-scoped actions; no separate permission or merge confirmation is needed.
+  Merge only after QA, required GitHub checks, and required human reviews pass.
+  Agents never self-approve or bypass branch rules, required reviews, checks,
+  or merge queues. If a gate blocks merging, report the exact blocker and next
+  action. The user may explicitly request local-only work or withhold a remote
+  step. Closing unrelated PRs, releasing, deploying, and messaging real users
+  still require separate approval.
 - Nothing is done, working, or safe without executed, passing evidence in the
   required scope. Blocked, unrun, failed, flaky, or partial evidence is not a
   pass, and no agent may waive QA's end-to-end gate or describe missing
@@ -163,10 +163,11 @@ advisors are off after an update unless the effective config confirms it.
   distinct task-owned paths, leaving default/protected refs and pre-existing
   user files untouched. A shared checkout has a single staging index, so
   writers sharing one checkout either work in separate worktrees or serialize
-  all staging and committing through a single integrator. Patch integration
-  targets only the task-branch parent, and agents never merge. The package
-  version (`config.yml`) and matching `CHANGELOG.md` entry are included in
-  the staged revision QA verifies; relevant changes after QA require
+  all staging and committing through a single integrator. OMP patch integration
+  targets only the task-branch parent; it is not a GitHub PR merge. The
+  responsible lead or Main may merge an authorized PR after its gates pass.
+  The package version (`config.yml`) and matching `CHANGELOG.md` entry are
+  included in the staged revision QA verifies; relevant changes after QA require
   re-verification.
 - Status and recovery distinguish worktree, staging, commit, push, PR, and
   merge, with stop-and-preserve on uncertainty. AI review is not human GitHub

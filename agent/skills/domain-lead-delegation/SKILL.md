@@ -106,6 +106,9 @@ Return one concise report to the main session with:
    task-owned/unrelated-file evidence (or "none" when no repo files changed);
    untouched unrelated dirty/untracked paths when present; and the next
    responsible action split into completed work, worktree state, local staged
-   changes, local commits, remote-visible work (push/PR; patch integration only
-   into the task-branch parent, never an agent merge), and tracker state. Omit
+   changes, local commits, remote-visible work (push/PR/merge) and tracker
+   state. OMP patch integration into a task-branch parent is distinct from a
+   GitHub PR merge; the default repository-task workflow authorizes the lead
+   to merge after required checks/reviews pass, unless the user withheld that
+   step. Omit
    when no repository or tracker context applies.

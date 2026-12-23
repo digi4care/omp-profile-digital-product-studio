@@ -100,9 +100,13 @@ Main owns decomposition and integration across domains:
   docs/text slices, etc.; never blanket staging when unrelated files are
   present; never stage unrelated/user files) -> the responsible lead hands
   exact staged task-owned/unrelated-file evidence to Main -> Main routes QA ->
-  QA read-only verifies -> Main performs the final review and handoff (no agent
-  merge). Relevant changes after QA require re-verification. Read-only
-  assignments and changes that are not repository files do not require
+  QA read-only verifies -> Main performs the final review and handoff. For
+  repository implementation work, the default task-branch PR workflow is
+  authorized by the task request: the responsible lead (or Main for an
+  integrated cross-domain PR) merges after required checks and human reviews
+  pass, without another permission or confirmation request. Relevant changes
+  after QA require re-verification. Read-only assignments and changes that are
+  not repository files do not require
   staging. That staging is local preparation (not a commit, not a
   remote-visible action) and needs no separate approval round. When closing or
   handing off work, make the next-step state explicit:
@@ -167,8 +171,10 @@ tracker when none is in scope.
   independently routing or coordinating QA) within that authorized local
   workflow; Engineering owns its remaining bounded VCS/issue-tracker lifecycle
   mechanics for its slices. Main routes QA and performs the final review and
-  handoff after QA returns; it does not stage, execute merges, perform
-  unauthorized remote-visible actions, or duplicate lead-owned mechanics.
+  handoff after QA returns; it may execute the merge for an integrated
+  cross-domain PR. Leads or Main complete the task PR after required gates pass,
+  without another permission request; they do not stage unrelated files,
+  bypass GitHub rules, or duplicate lead-owned mechanics.
 
 ## Honest routing and reporting
 
@@ -189,18 +195,15 @@ tracker when none is in scope.
 
 Main weighs human review for delegated work against the tiered policy in
 `RULES.md`. Vague phrases such as “normal workflow” do not authorize remote-
-visible writes. Before each remote-visible VCS or issue write, require
-explicit user authorization scoped to this task and naming the exact action
-and target. Local read-only inspection is not a write or the final state
-change; it may establish the exact target and review outcome.
-
-For merging, closing, releasing, deploying, or messaging real users, main
-must present the exact target and review outcome and obtain separate explicit
-user approval before the consequential state change, even if preceding
-mechanics were authorized. Before that approval, do not make any tool call or
-emit bash markup that would perform the consequential action. Uncertainty
-pauses the work. AI review (including QA or advisor review) is not human
-GitHub review/approval, and agents never execute merges.
+visible writes. For repository implementation tasks, the task request authorizes
+the responsible lead to push the feature branch, create/update its PR, and merge
+after QA, required GitHub checks, and required human reviews pass. Main may
+resolve the exact PR target by read-only inspection; no separate permission or
+merge confirmation is required. Never self-approve or bypass GitHub rules. If a
+gate is missing or merge is blocked, report the exact blocker and next action.
+Closing unrelated PRs, releasing, deploying, and messaging real users still
+require separate explicit approval. AI review (including QA or advisor review)
+is not human GitHub review/approval.
 
 ## Advisors
 
