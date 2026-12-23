@@ -142,6 +142,12 @@ tracker when none is in scope.
   either work in separate worktrees or serialize all staging and committing
   through a single integrator. Preserve dirty/untracked user
   work; never stage, revert, move, reset, stash, clean, or claim it.
+  Use the task/story ID for a leaf work item's branch, or the epic ID only when
+  directly implementing epic-scoped work. Keep independently deliverable items
+  on separate branches and include the work-item ID in the repository's naming
+  convention. If a matching branch worktree is dirty, preserve it and continue
+  from a verified clean commit in a separate task worktree only if no task
+  output is omitted; otherwise pause rather than cleaning user work.
 - **Advisory Git-Steward.** When branch/worktree selection, dirty-work
   preservation, or patch integration into the task-branch parent is uncertain,
   Main may route at most one advisory consult to the Engineering lead acting as
@@ -149,9 +155,19 @@ tracker when none is in scope.
   authorization, and Engineering does not coordinate other domains. Unresolved
   questions escalate to Main (and the user when a decision is needed) without
   blocking unrelated non-overlapping work.
-- **Status and recovery.** Keep worktree, staging, local commit, push, PR, and
-  merge states distinct. On missing rules/context, unexpected dirty state, or
-  uncertain authorization, stop and preserve the working tree for Main or user
+- **Before PR review or merge.** Commit and push every task-owned change,
+  including generated outputs. Require a clean task worktree with no staged,
+  unstaged, untracked, or unpushed task changes; verify the PR head is the
+  reviewed branch tip. Inspect and classify dirty paths, preserve unrelated
+  user work, and use a clean task worktree rather than stash/reset/clean or
+  omitting task outputs. Recheck after review fixes and immediately before
+  merge; do not merge a dirty task branch. After merge, verify no task-owned
+  dirty/untracked output remains; before returning to default, confirm no task
+  output was left there and preserve unrelated user work without cleaning it.
+- **Status and recovery.** Keep work-item ID, branch, worktree, staging, local
+  commit, push, PR, and merge states distinct. On missing rules/context,
+  unexpected dirty state, or uncertain authorization, stop and preserve the
+  working tree for Main or user
   decision rather than improvising recovery.
 - **Tracker preflight.** When a tracker is in scope, identify the existing
   issue and its dependencies first. Use configured read-only tools for
@@ -199,7 +215,7 @@ Vague phrases such as “normal workflow” do not authorize remote-visible writ
 For repository implementation tasks, the task request authorizes the responsible
 lead to push the feature branch and create/update its PR. Before merge, Main
 obtains an independent, read-only subagent review of the latest PR diff, reports
-findings, and resolves material findings. This review is separate from QA
+findings to the user, and resolves material findings. This review is separate from QA
 verification and is not a GitHub approval. After QA and required GitHub checks
 pass with no unresolved findings, the responsible lead or Main may merge without
 another permission or confirmation request. Never self-approve or bypass actual

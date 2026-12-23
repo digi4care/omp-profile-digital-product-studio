@@ -98,9 +98,10 @@ Return one concise report to the main session with:
    session must pick up.
 5. **Artifact** — the domain-specific deliverable (code, report, text,
    design, brief) with full paths where applicable.
-6. **Repository/tracker handoff (only when relevant)** — branch/worktree and
-   dirty-file preservation status; issue/dependency context used; exact
-   authorizations used vs. still missing; for repo-file-changing work, the
+6. **Repository/tracker handoff (only when relevant)** — exact work-item ID,
+   branch name and scope (leaf task/story or directly scoped epic), clean/dirty
+   worktree state, dirty-file preservation status, issue/dependency context,
+   and exact authorizations used vs. still missing; for repo-file-changing work, the
    responsible domain lead selectively stages only its named task-owned paths
    (never blanket stage; never unrelated/user files) and reports exact staged
    task-owned/unrelated-file evidence (or "none" when no repo files changed);
@@ -110,7 +111,7 @@ Return one concise report to the main session with:
    state. OMP patch integration into a task-branch parent is distinct from a
    GitHub PR merge; the default task workflow authorizes PR completion. Before
    merge, Main obtains an independent, read-only subagent review of the latest
-   PR diff, reports findings, and resolves material findings; merge after QA and
-   required checks pass with no unresolved findings. Never bypass actual GitHub
-   rules. Omit
+   PR diff, reports findings to the user, and resolves material findings; merge
+   only after QA and required checks pass with no unresolved findings. Never
+   bypass actual GitHub rules. Omit
    when no repository or tracker context applies.

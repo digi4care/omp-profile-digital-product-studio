@@ -33,9 +33,9 @@ automatic routing), bounded delegation depth, and advisors off by default
   leads, coordinates cross-domain work, and integrates and reviews results.
   For repository tasks, the responsible lead (or Main for an integrated
   cross-domain PR) completes the branch/PR workflow. Main obtains an independent
-  subagent review, reports and resolves findings, then merges after QA and
-  required checks pass; no separate confirmation is needed. Actual GitHub gates
-  are never bypassed.
+  subagent review, reports findings to the user, and resolves them before
+  merging after QA and required checks pass; no separate confirmation is needed.
+  Actual GitHub gates are never bypassed.
 - **Product & Strategy:** turns new product ideas, strategic questions, and
   materially unclear goals into decision briefs.
 - **Engineering:** implements approved production-code work; does not own
@@ -43,12 +43,12 @@ automatic routing), bounded delegation depth, and advisors off by default
   branch. The default task workflow authorizes its branch push, PR
   creation/update, and merge after QA, independent subagent PR review, and
   required checks pass; no separate permission or confirmation is needed. Main
-  reports and resolves review findings before merge. Agents never bypass GitHub
-  rules or self-approve. Closing unrelated PRs, releasing, deploying, and
-  messaging real users still require separate approval. Acting as advisory
-  Git-Steward, Engineering answers at most one Main-routed consult per task on
-  branch/worktree, dirty-work preservation, or patch integration (advisory
-  only, no new agent or authorization; unresolved questions escalate to Main).
+  reports findings to the user and resolves them before merge. Agents never
+  bypass GitHub rules or self-approve. Closing unrelated PRs, releasing,
+  deploying, and messaging real users still require separate approval. Acting
+  as advisory Git-Steward, Engineering answers at most one Main-routed consult
+  per task about branch/worktree, dirty-work preservation, or patch integration
+  (advisory only, no new agent or authorization; unresolved questions escalate to Main).
 - **Quality / QA:** independently verifies assigned acceptance criteria and
   reports evidence, gaps, and residual uncertainty. It owns the hard
   end-to-end gate — the complete relevant flow across every impacted surface
@@ -134,12 +134,12 @@ advisors are off after an update unless the effective config confirms it.
   and merge to the intended base. The task request authorizes those
   task-scoped actions; no separate permission or merge confirmation is needed.
   Before merge, Main obtains an independent, read-only subagent review of the
-  latest PR diff, reports its findings, and resolves material findings. Merge
-  after QA and required GitHub checks pass with no unresolved review findings;
-  no extra confirmation is needed. Never self-approve or bypass actual branch
-  rules, required reviews, checks, or merge queues. If an enforced gate blocks
-  merging, report the exact blocker and next action. The user may explicitly
-  request local-only work or withhold a remote
+  latest PR diff, reports findings to the user, and resolves material findings.
+  Merge after QA and required GitHub checks pass with no unresolved review
+  findings; no extra confirmation is needed. Never self-approve or bypass
+  actual branch rules, required reviews, checks, or merge queues. If an enforced
+  gate blocks merging, report the exact blocker and next action. The user may
+  explicitly request local-only work or withhold a remote
   step. Closing unrelated PRs, releasing, deploying, and messaging real users
   still require separate approval.
 - Nothing is done, working, or safe without executed, passing evidence in the
@@ -158,6 +158,12 @@ advisors are off after an update unless the effective config confirms it.
   and branches the user designates; when protection status is unknown or
   unobservable, treat the branch as protected and confirm the task branch
   first — no agent-side check proves a branch is writable.
+- Select a branch for the exact work item: use the task/story ID for a leaf
+  item, or the epic ID only when directly implementing epic-scoped work. Keep
+  independently deliverable items on separate branches; include the item ID in
+  the branch name. Reuse only a correctly scoped branch. If its worktree is
+  dirty, preserve it and continue from a verified clean commit in a separate
+  task worktree only if no task output is omitted; otherwise pause.
 - A short preflight runs before each repository write: branch/worktree,
   status/diff, named task-owned paths, and task-scoped authorization. Dirty
   and untracked user work stays untouched; selective staging, QA verification,
@@ -170,8 +176,15 @@ advisors are off after an update unless the effective config confirms it.
   user files untouched. A shared checkout has a single staging index, so
   writers sharing one checkout either work in separate worktrees or serialize
   all staging and committing through a single integrator. OMP patch integration
-  targets only the task-branch parent; it is not a GitHub PR merge. The
-  responsible lead or Main may merge an authorized PR after its gates pass.
+  targets only the task-branch parent; it is not a GitHub PR merge. Before PR
+  review or merge, commit and push all task-owned changes, including generated
+  outputs; require a clean task worktree and verify that the PR head is the
+  reviewed branch tip. Inspect and classify dirty paths, preserve unrelated
+  work, and use a clean task worktree rather than stash/reset/clean or omit task
+  outputs. Recheck after review fixes and immediately before merge; never merge
+  a dirty task branch. After merge, verify no task output remains dirty; before
+  returning to the default branch, confirm no task output was left there and
+  preserve any unrelated user work without cleaning it.
   The package version (`config.yml`) and matching `CHANGELOG.md` entry are
   included in the staged revision QA verifies; relevant changes after QA require
   re-verification.

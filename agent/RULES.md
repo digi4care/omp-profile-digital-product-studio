@@ -65,7 +65,8 @@ live in each lead's autoloaded charter and the shared
   not ask for separate permission or a second merge confirmation. The user may
   explicitly request local-only work or withhold a remote step.
 - Before merging, Main obtains an independent, read-only subagent review of the
-  latest PR diff, reports its findings, and resolves every material finding.
+  latest PR diff, reports findings to the user, and resolves every material
+  finding.
   Merge after QA and required GitHub checks pass and no review findings remain
   unresolved; do not ask for a separate merge confirmation. Never self-approve
   or bypass an actual GitHub review, check, branch rule, or merge queue. If an
@@ -90,10 +91,31 @@ live in each lead's autoloaded charter and the shared
   it, and confirm the task branch with the user or the main session first.
   No agent-side check proves a branch is unprotected; absence of a local
   protection signal is never evidence that a branch is writable.
+- Branch identity follows the work item: use the task/story ID for a leaf item,
+  or the epic ID only when work is directly scoped to that epic. Give each
+  independently deliverable item its own branch; do not combine sibling tasks
+  on an epic branch unless the user explicitly requests it. Follow the repo's
+  naming convention and include the work-item ID (for example,
+  `feat/<id>-<slug>`). Reuse only a branch with matching work-item scope. If its
+  worktree is dirty, preserve it and continue from a known clean commit in a
+  separate task worktree only if no task output is omitted; otherwise pause
+  rather than cleaning user work. Create a correctly scoped branch when the
+  existing branch belongs to another item.
 - Run a short, task-specific preflight before each repository write:
   confirm the current branch/worktree, status/diff, named task-owned paths,
   and task-scoped authorization. Dirty and untracked user work remains
   untouched; only named task-owned paths change.
+- Before PR review or merge, commit and push every task-owned change, including
+  extension-generated outputs, and require a clean task worktree: no staged,
+  unstaged, untracked, or unpushed task changes. Confirm the PR head is the
+  reviewed branch tip. If anything is dirty, inspect and classify it; preserve
+  unrelated user work and continue in a clean task worktree, never by stash,
+  reset, clean, or silent omission. Recheck cleanliness after review fixes and
+  immediately before merge; any new change requires a new commit/push and
+  affected re-verification. Do not merge while the task branch is dirty.
+  After merge, verify no task-owned dirty or untracked output remains. Before
+  returning to the default branch, confirm its worktree has no task output; if
+  unrelated user work is present, preserve it and do not clean it to switch.
 - Parallel writers may work on the same task branch when they write only
   distinct task-owned paths, leaving default/protected refs and pre-existing
   user files untouched. A shared checkout has a single staging index, so
@@ -107,10 +129,10 @@ live in each lead's autoloaded charter and the shared
   inheritance (`AGENTS.md`, `RULES.md`, or charters); if required rules,
   branch/worktree, or authorization context is missing or uncertain, pause
   and escalate to the lead or main session instead of writing.
-- Report worktree, staging, local commit, push, PR, and merge as distinct
-  states. On unexpected dirty state, missing context, or uncertain
-  authorization, stop and preserve the working tree — never reset, stash,
-  clean, or revert user work.
+- Report work-item ID, branch, worktree, staging, local commit, push, PR, and
+  merge as distinct states. On unexpected dirty state, missing context, or
+  uncertain authorization, stop and preserve the working tree — never reset,
+  stash, clean, or revert user work.
 - These are prompt-level rules, not technical sandbox enforcement: OMP does
   not block default-branch writes, and patch-merge or guard settings are not
   general sandbox guarantees.
